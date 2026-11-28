@@ -37,7 +37,7 @@ spec:
               tag: latest
             env:
               # renovate: datasource=github-releases depName=christiaangoossens/hass-oidc-auth
-              OIDC_VERSION: "v1.2.1"
+              OIDC_VERSION: "v1.3.0"
             command:
               - sh
               - -c
