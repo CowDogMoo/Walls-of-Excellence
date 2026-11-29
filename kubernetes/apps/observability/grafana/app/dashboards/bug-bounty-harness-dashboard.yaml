@@ -9,8 +9,8 @@ metadata:
     grafana_dashboard: "1"
   annotations:
     grafana_folder: "Bug Bounty"
-    dashboard-version: "1.2.0"
-    last-modified: "2026-11-22"
+    dashboard-version: "1.3.0"
+    last-modified: "2026-11-28"
 data:
   bug-bounty-harness.json: |
     {
@@ -284,6 +284,44 @@ data:
               "text": ["All"],
               "value": ["$__all"]
             }
+          },
+          {
+            "name": "hunt_engagement",
+            "label": "Hunt engagement",
+            "type": "query",
+            "datasource": {
+              "type": "loki",
+              "uid": "${datasource}"
+            },
+            "query": "label_values({job=\"bbh-hunt\"}, engagement)",
+            "definition": "label_values({job=\"bbh-hunt\"}, engagement)",
+            "refresh": 2,
+            "sort": 1,
+            "multi": true,
+            "includeAll": true,
+            "description": "The engagements whose hunts the Hunts row shows.",
+            "allValue": ".+",
+            "current": {
+              "selected": true,
+              "text": ["All"],
+              "value": ["$__all"]
+            }
+          },
+          {
+            "name": "hunt",
+            "label": "Hunt",
+            "type": "query",
+            "datasource": {
+              "type": "loki",
+              "uid": "${datasource}"
+            },
+            "query": "label_values({job=\"bbh-hunt\", engagement=~\"$hunt_engagement\"}, hunt)",
+            "definition": "label_values({job=\"bbh-hunt\", engagement=~\"$hunt_engagement\"}, hunt)",
+            "refresh": 2,
+            "sort": 2,
+            "multi": false,
+            "includeAll": false,
+            "description": "The hunt whose agent runs and candidates are listed (engagement and UTC start, newest first)."
           }
         ]
       },
@@ -300,7 +338,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "One record per harness run (`run_eval.sh`, or a `replay_skeptic.sh` replicate) and lab target, published to Loki by `harness/eval/publish_results.py`. **Precision, recall and false positives are the final stage's**: the skeptic's for VAmPI and crAPI, the map stage's (solved record) for Juice Shop and WebGoat. *Real findings kept* and *false confirmations* exist only for replays of hand-audited candidates. Replays score a fixed candidate set, so compare a replay with replays. Field reference: harness README, *Results dashboard*. **Agent activity**: what the agents of one run did and why (their turns, tool calls and decisions, redacted), from `harness/eval/publish_agent_events.py`; pick the run with `Agent run` or follow a `run_id` link in the run table. Each agent run is also a trace in Tempo (squad's spans, sent by `run_eval.sh`): the row's *Traces* table lists the run's, and every `trace_id` opens one. **Running now**: every agent run in progress (published live, every 12 s, by `publish_agent_events.py follow`, which `run_eval.sh` starts beside its agents), with what it is doing and why; the dashboard refreshes every 10 s."
+            "content": "One record per harness run (`run_eval.sh`, or a `replay_skeptic.sh` replicate) and lab target, published to Loki by `harness/eval/publish_results.py`. **Precision, recall and false positives are the final stage's**: the skeptic's for VAmPI and crAPI, the map stage's (solved record) for Juice Shop and WebGoat. *Real findings kept* and *false confirmations* exist only for replays of hand-audited candidates. Replays score a fixed candidate set, so compare a replay with replays. Field reference: harness README, *Results dashboard*. **Agent activity**: what the agents of one run did and why (their turns, tool calls and decisions, redacted), from `harness/eval/publish_agent_events.py`; pick the run with `Agent run` or follow a `run_id` link in the run table. Each agent run is also a trace in Tempo (squad's spans, sent by `run_eval.sh`): the row's *Traces* table lists the run's, and every `trace_id` opens one. **Running now**: every agent run in progress (published live, every 12 s, by `publish_agent_events.py follow`, which `run_eval.sh` starts beside its agents), with what it is doing and why; the dashboard refreshes every 10 s. **Hunts**: one record per hunt (`hunt.sh`, a practice target or a real engagement), its steps as they happen, its agent runs and its candidates, from `harness/eval/publish_hunt.py`. By default only numbers and this repository's own stage and class names are published, never a host, a URL, a title or evidence; *real*, *false* and *precision* are a person's review of each draft, not the skeptic's word. Field reference: harness README, *Hunt telemetry*."
           }
         },
         {
@@ -705,6 +743,1450 @@ data:
         },
         {
           "type": "row",
+          "title": "Hunts: practice targets and real engagements ($hunt_engagement)",
+          "collapsed": false,
+          "id": 53,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 22
+          },
+          "panels": []
+        },
+        {
+          "type": "stat",
+          "id": 54,
+          "title": "Latest hunt: from candidates to reviewed drafts",
+          "description": "The hunt of the chosen engagements most recently published or reviewed. Candidates are what the map and probe runs recorded; confirmed is the skeptic's word; drafts are the reports written from those; real, false and to review are what a person found re-running each draft by hand (publish_hunt.py review). Only the reviewed numbers count.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 12,
+            "x": 0,
+            "y": 23
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(candidates|confirmed|drafts|review_real|review_false|review_pending)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "no hunt published"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "stat",
+          "id": 55,
+          "title": "Reviewed precision (bar: 85%)",
+          "description": "Of the latest hunt's drafts a person has re-run, the share that were real. The project's bar before a real hunt is 85%. Empty until a draft is reviewed.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 4,
+            "x": 12,
+            "y": 23
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(review_precision)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 0.85
+                  }
+                ]
+              },
+              "noValue": "no draft reviewed"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "stat",
+          "id": 56,
+          "title": "Latest hunt: what was sent",
+          "description": "Requests the target answered, the busiest second beside the rate the program allows, and what the egress proxy stopped itself: requests over the rate, and requests outside the scope or to a route the rules forbid.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 8,
+            "x": 16,
+            "y": 23
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(sent|peak_rps|max_rps|proxy_rate_limited|proxy_refused)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "no hunt published"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "table",
+          "id": 57,
+          "title": "Hunts (newest first)",
+          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 27
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1000,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Time",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "hunt": {
+                    "operation": "groupby",
+                    "aggregations": []
+                  },
+                  "Time": {
+                    "operation": "aggregate",
+                    "aggregations": ["last"]
+                  },
+                  "started_at": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "name": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "engagement": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "status": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "commit": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "level": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "candidates": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "held": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "confirmed": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "drafts": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "review_real": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "review_false": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "review_duplicate": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "review_not_reportable": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "review_pending": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "review_precision": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "submitted": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "paid": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "payout_usd": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "sent": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "proxy_rate_limited": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "proxy_refused": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "peak_rps": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "max_rps": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "rate_ok": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "route_coverage": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "agent_runs": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "runs_at_limit": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "runs_failed": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "runs_lost": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "wall_seconds": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "requests_sha256": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "engagement_sha256": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "started_at (lastNotNull)",
+                    "desc": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {},
+                "indexByName": {
+                  "Time (last)": 0,
+                  "started_at (lastNotNull)": 1,
+                  "name (lastNotNull)": 2,
+                  "engagement (lastNotNull)": 3,
+                  "status (lastNotNull)": 4,
+                  "model (lastNotNull)": 5,
+                  "candidates (lastNotNull)": 6,
+                  "held (lastNotNull)": 7,
+                  "confirmed (lastNotNull)": 8,
+                  "drafts (lastNotNull)": 9,
+                  "review_real (lastNotNull)": 10,
+                  "review_false (lastNotNull)": 11,
+                  "review_duplicate (lastNotNull)": 12,
+                  "review_not_reportable (lastNotNull)": 13,
+                  "review_pending (lastNotNull)": 14,
+                  "review_precision (lastNotNull)": 15,
+                  "submitted (lastNotNull)": 16,
+                  "paid (lastNotNull)": 17,
+                  "payout_usd (lastNotNull)": 18,
+                  "sent (lastNotNull)": 19,
+                  "peak_rps (lastNotNull)": 20,
+                  "max_rps (lastNotNull)": 21,
+                  "rate_ok (lastNotNull)": 22,
+                  "proxy_rate_limited (lastNotNull)": 23,
+                  "proxy_refused (lastNotNull)": 24,
+                  "route_coverage (lastNotNull)": 25,
+                  "agent_runs (lastNotNull)": 26,
+                  "runs_at_limit (lastNotNull)": 27,
+                  "runs_failed (lastNotNull)": 28,
+                  "runs_lost (lastNotNull)": 29,
+                  "wall_seconds (lastNotNull)": 30,
+                  "commit (lastNotNull)": 31,
+                  "level (lastNotNull)": 32,
+                  "hunt": 33,
+                  "requests_sha256 (lastNotNull)": 34,
+                  "engagement_sha256 (lastNotNull)": 35
+                },
+                "renameByName": {
+                  "Time (last)": "last update",
+                  "started_at (lastNotNull)": "started",
+                  "name (lastNotNull)": "run",
+                  "held (lastNotNull)": "held by rules",
+                  "review_real (lastNotNull)": "real",
+                  "review_false (lastNotNull)": "false",
+                  "review_duplicate (lastNotNull)": "duplicate",
+                  "review_not_reportable (lastNotNull)": "not reportable",
+                  "review_pending (lastNotNull)": "to review",
+                  "review_precision (lastNotNull)": "precision",
+                  "payout_usd (lastNotNull)": "payout",
+                  "sent (lastNotNull)": "requests sent",
+                  "peak_rps (lastNotNull)": "peak / s",
+                  "max_rps (lastNotNull)": "allowed / s",
+                  "rate_ok (lastNotNull)": "rate",
+                  "proxy_rate_limited (lastNotNull)": "over rate (stopped)",
+                  "proxy_refused (lastNotNull)": "out of scope (stopped)",
+                  "route_coverage (lastNotNull)": "routes covered",
+                  "agent_runs (lastNotNull)": "agent runs",
+                  "runs_at_limit (lastNotNull)": "at limit",
+                  "runs_failed (lastNotNull)": "failed runs",
+                  "runs_lost (lastNotNull)": "model lost",
+                  "wall_seconds (lastNotNull)": "wall",
+                  "level (lastNotNull)": "telemetry",
+                  "requests_sha256 (lastNotNull)": "request log sha256",
+                  "engagement_sha256 (lastNotNull)": "engagement sha256"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "precision"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "red",
+                          "value": null
+                        },
+                        {
+                          "color": "green",
+                          "value": 0.85
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "routes covered"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "wall"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "dtdurations"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "payout"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "currencyUSD"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "status"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "done": {
+                            "text": "done",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "running": {
+                            "text": "running",
+                            "color": "blue",
+                            "index": 1
+                          },
+                          "stopped": {
+                            "text": "stopped",
+                            "color": "orange",
+                            "index": 2
+                          },
+                          "failed": {
+                            "text": "failed",
+                            "color": "red",
+                            "index": 3
+                          },
+                          "agents-failed": {
+                            "text": "agents-failed",
+                            "color": "red",
+                            "index": 4
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rate"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "true": {
+                            "text": "within",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "OVER",
+                            "color": "red",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "request log sha256"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "engagement sha256"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "table",
+          "id": 58,
+          "title": "Hunt steps (newest first)",
+          "description": "Each step of each hunt as it happened: the hunt starting, every agent run starting and ending (with its exit status and seconds), and the hunt finishing, with the candidates recorded, findings confirmed and requests sent up to then. A hunt whose newest step is not finished is still running.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 24,
+            "x": 0,
+            "y": 35
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"event\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1000,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "schema": true,
+                  "record_id": true,
+                  "row": true,
+                  "level": true,
+                  "provider": true,
+                  "stage": true,
+                  "class": true,
+                  "leg": true,
+                  "candidate": true,
+                  "engagement": true
+                },
+                "indexByName": {
+                  "Time": 0,
+                  "name": 1,
+                  "hunt": 2,
+                  "event": 3,
+                  "tag": 4,
+                  "seconds": 5,
+                  "exit_status": 6,
+                  "candidates": 7,
+                  "confirmed": 8,
+                  "requests": 9,
+                  "elapsed_seconds": 10,
+                  "model": 11
+                },
+                "renameByName": {
+                  "name": "run",
+                  "tag": "agent run",
+                  "seconds": "took",
+                  "exit_status": "exit",
+                  "elapsed_seconds": "into the hunt"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Time",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "took"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "dtdurations"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "into the hunt"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "dtdurations"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "event"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "started": {
+                            "text": "started",
+                            "color": "blue",
+                            "index": 0
+                          },
+                          "stage_started": {
+                            "text": "stage_started",
+                            "color": "text",
+                            "index": 1
+                          },
+                          "stage_ended": {
+                            "text": "stage_ended",
+                            "color": "text",
+                            "index": 2
+                          },
+                          "finished": {
+                            "text": "finished",
+                            "color": "green",
+                            "index": 3
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "table",
+          "id": 59,
+          "title": "Agent runs ($hunt)",
+          "description": "Every agent run of the chosen hunt, in the order they ended: its stage, class and leg (a class pass's second leg is depth, a run resumed at its limit is wrapup), how it ended (ok; limit: it reached its iteration limit; lost: the model server could not be reached; error: squad reported another failure; incomplete: its log has no end; running), and what it sent.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 14,
+            "x": 0,
+            "y": 44
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"run\", hunt=\"$hunt\"} | json",
+              "queryType": "range",
+              "maxLines": 2000,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Time",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "tag": {
+                    "operation": "groupby",
+                    "aggregations": []
+                  },
+                  "Time": {
+                    "operation": "aggregate",
+                    "aggregations": ["last"]
+                  },
+                  "ended_at": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "stage": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "class": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "leg": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "ended": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "seconds": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "iterations": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "iteration_limit": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "tokens_in": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "tokens_out": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "requests": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "routes_requested": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "proxy_answered": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "ended_at (lastNotNull)",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {},
+                "indexByName": {
+                  "Time (last)": 0,
+                  "ended_at (lastNotNull)": 1,
+                  "tag": 2,
+                  "stage (lastNotNull)": 3,
+                  "class (lastNotNull)": 4,
+                  "leg (lastNotNull)": 5,
+                  "ended (lastNotNull)": 6,
+                  "seconds (lastNotNull)": 7,
+                  "iterations (lastNotNull)": 8,
+                  "iteration_limit (lastNotNull)": 9,
+                  "tokens_in (lastNotNull)": 10,
+                  "tokens_out (lastNotNull)": 11,
+                  "requests (lastNotNull)": 12,
+                  "routes_requested (lastNotNull)": 13,
+                  "proxy_answered (lastNotNull)": 14
+                },
+                "renameByName": {
+                  "Time (last)": "last update",
+                  "ended_at (lastNotNull)": "ended at",
+                  "tag": "agent run",
+                  "seconds (lastNotNull)": "time",
+                  "iteration_limit (lastNotNull)": "limit",
+                  "tokens_in (lastNotNull)": "tokens in",
+                  "tokens_out (lastNotNull)": "tokens out",
+                  "routes_requested (lastNotNull)": "routes",
+                  "proxy_answered (lastNotNull)": "answered by proxy"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "dtdurations"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ended"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "ok": {
+                            "text": "ok",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "limit": {
+                            "text": "limit",
+                            "color": "orange",
+                            "index": 1
+                          },
+                          "lost": {
+                            "text": "lost",
+                            "color": "red",
+                            "index": 2
+                          },
+                          "error": {
+                            "text": "error",
+                            "color": "red",
+                            "index": 3
+                          },
+                          "incomplete": {
+                            "text": "incomplete",
+                            "color": "red",
+                            "index": 4
+                          },
+                          "running": {
+                            "text": "running",
+                            "color": "blue",
+                            "index": 5
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "table",
+          "id": 60,
+          "title": "Candidates ($hunt)",
+          "description": "Every candidate of the chosen hunt: its class and severity, the skeptic's verdict, whether the engagement's rules held it back untested, its draft's number, and the person's review of that draft. Title and endpoint are published only at telemetry level full.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 10,
+            "x": 14,
+            "y": 44
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"finding\", hunt=\"$hunt\"} | json",
+              "queryType": "range",
+              "maxLines": 2000,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Time",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "index": {
+                    "operation": "groupby",
+                    "aggregations": []
+                  },
+                  "Time": {
+                    "operation": "aggregate",
+                    "aggregations": ["last"]
+                  },
+                  "class": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "severity": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "cwe": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "verdict": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "reason": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "held": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "draft": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "review": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "submitted": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "payout_usd": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "title": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "endpoint": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "index",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {},
+                "indexByName": {
+                  "Time (last)": 0,
+                  "index": 1,
+                  "class (lastNotNull)": 2,
+                  "severity (lastNotNull)": 3,
+                  "cwe (lastNotNull)": 4,
+                  "verdict (lastNotNull)": 5,
+                  "reason (lastNotNull)": 6,
+                  "held (lastNotNull)": 7,
+                  "draft (lastNotNull)": 8,
+                  "review (lastNotNull)": 9,
+                  "submitted (lastNotNull)": 10,
+                  "payout_usd (lastNotNull)": 11,
+                  "title (lastNotNull)": 12,
+                  "endpoint (lastNotNull)": 13
+                },
+                "renameByName": {
+                  "Time (last)": "last update",
+                  "index": "#",
+                  "verdict (lastNotNull)": "skeptic",
+                  "held (lastNotNull)": "held by rules",
+                  "payout_usd (lastNotNull)": "payout"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "skeptic"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "confirmed": {
+                            "text": "confirmed",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "rejected": {
+                            "text": "rejected",
+                            "color": "text",
+                            "index": 1
+                          },
+                          "none": {
+                            "text": "none",
+                            "color": "orange",
+                            "index": 2
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "review"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "real": {
+                            "text": "real",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "false",
+                            "color": "red",
+                            "index": 1
+                          },
+                          "duplicate": {
+                            "text": "duplicate",
+                            "color": "orange",
+                            "index": 2
+                          },
+                          "not-reportable": {
+                            "text": "not-reportable",
+                            "color": "orange",
+                            "index": 3
+                          },
+                          "pending": {
+                            "text": "pending",
+                            "color": "blue",
+                            "index": 4
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "payout"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "currencyUSD"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "#"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 50
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "row",
           "title": "Latest run against the previous run ($cmp_lab · $cmp_arm · $cmp_kind)",
           "collapsed": false,
           "id": 2,
@@ -712,7 +2194,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 22
+            "y": 56
           },
           "panels": []
         },
@@ -729,7 +2211,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 0,
-            "y": 23
+            "y": 57
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -825,7 +2307,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 3,
-            "y": 23
+            "y": 57
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -913,7 +2395,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 6,
-            "y": 23
+            "y": 57
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1009,7 +2491,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 9,
-            "y": 23
+            "y": 57
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1105,7 +2587,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 12,
-            "y": 23
+            "y": 57
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1197,7 +2679,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 15,
-            "y": 23
+            "y": 57
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1304,7 +2786,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 18,
-            "y": 23
+            "y": 57
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1392,7 +2874,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 21,
-            "y": 23
+            "y": 57
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1476,7 +2958,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 27
+            "y": 61
           },
           "panels": []
         },
@@ -1493,7 +2975,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 0,
-            "y": 28
+            "y": 62
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1593,7 +3075,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 3,
-            "y": 28
+            "y": 62
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1685,7 +3167,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 6,
-            "y": 28
+            "y": 62
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1785,7 +3267,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 9,
-            "y": 28
+            "y": 62
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1885,7 +3367,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 12,
-            "y": 28
+            "y": 62
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -1981,7 +3463,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 15,
-            "y": 28
+            "y": 62
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2092,7 +3574,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 18,
-            "y": 28
+            "y": 62
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2184,7 +3666,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 21,
-            "y": 28
+            "y": 62
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2272,7 +3754,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 32
+            "y": 66
           },
           "panels": []
         },
@@ -2289,7 +3771,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 33
+            "y": 67
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2377,7 +3859,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 33
+            "y": 67
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2469,7 +3951,7 @@ data:
             "h": 4,
             "w": 10,
             "x": 8,
-            "y": 33
+            "y": 67
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2607,7 +4089,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 18,
-            "y": 33
+            "y": 67
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2695,7 +4177,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 21,
-            "y": 33
+            "y": 67
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2787,7 +4269,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 37
+            "y": 71
           },
           "targets": [
             {
@@ -2850,7 +4332,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 37
+            "y": 71
           },
           "targets": [
             {
@@ -2913,7 +4395,7 @@ data:
             "h": 12,
             "w": 24,
             "x": 0,
-            "y": 45
+            "y": 79
           },
           "targets": [
             {
@@ -3097,7 +4579,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 57
+            "y": 91
           },
           "panels": []
         },
@@ -3114,7 +4596,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 58
+            "y": 92
           },
           "targets": [
             {
@@ -3194,7 +4676,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 58
+            "y": 92
           },
           "targets": [
             {
@@ -3257,7 +4739,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 66
+            "y": 100
           },
           "targets": [
             {
@@ -3318,7 +4800,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 66
+            "y": 100
           },
           "targets": [
             {
@@ -3381,7 +4863,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 74
+            "y": 108
           },
           "targets": [
             {
@@ -3444,7 +4926,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 74
+            "y": 108
           },
           "targets": [
             {
@@ -3505,7 +4987,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 82
+            "y": 116
           },
           "targets": [
             {
@@ -3566,7 +5048,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 82
+            "y": 116
           },
           "targets": [
             {
@@ -3623,7 +5105,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 90
+            "y": 124
           },
           "panels": []
         },
@@ -3639,7 +5121,7 @@ data:
             "h": 14,
             "w": 24,
             "x": 0,
-            "y": 91
+            "y": 125
           },
           "targets": [
             {
@@ -3981,7 +5463,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 105
+            "y": 139
           },
           "panels": []
         },
@@ -3998,7 +5480,7 @@ data:
             "h": 14,
             "w": 24,
             "x": 0,
-            "y": 106
+            "y": 140
           },
           "targets": [
             {
@@ -4037,7 +5519,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 120
+            "y": 154
           },
           "targets": [
             {
@@ -4270,7 +5752,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 127
+            "y": 161
           },
           "timeFrom": "14d",
           "targets": [
@@ -4318,7 +5800,7 @@ data:
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 135
+            "y": 169
           },
           "targets": [
             {
@@ -4371,7 +5853,7 @@ data:
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 135
+            "y": 169
           },
           "targets": [
             {
@@ -4469,7 +5951,7 @@ data:
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 135
+            "y": 169
           },
           "targets": [
             {
@@ -4568,7 +6050,7 @@ data:
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 143
+            "y": 177
           },
           "targets": [
             {
@@ -4720,7 +6202,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 153
+            "y": 187
           },
           "maxDataPoints": 6000,
           "targets": [
@@ -4781,7 +6263,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 153
+            "y": 187
           },
           "maxDataPoints": 6000,
           "targets": [
