@@ -9,8 +9,8 @@ metadata:
     grafana_dashboard: "1"
   annotations:
     grafana_folder: "Bug Bounty"
-    dashboard-version: "1.4.0"
-    last-modified: "2026-11-29"
+    dashboard-version: "1.5.0"
+    last-modified: "2026-11-30"
 data:
   bug-bounty-harness.json: |
     {
@@ -338,7 +338,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "One record per harness run (`run_eval.sh`, or a `replay_skeptic.sh` replicate) and lab target, published to Loki by `harness/eval/publish_results.py`. **Precision, recall and false positives are the final stage's**: the skeptic's for VAmPI and crAPI, the map stage's (solved record) for Juice Shop and WebGoat. *Real findings kept* and *false confirmations* exist only for replays of hand-audited candidates. Replays score a fixed candidate set, so compare a replay with replays. Field reference: harness README, *Results dashboard*. **Agent activity**: what the agents of one run did and why (their turns, tool calls and decisions, redacted), from `harness/eval/publish_agent_events.py`; pick the run with `Agent run` or follow a `run_id` link in the run table. Each agent run is also a trace in Tempo (squad's spans, sent by `run_eval.sh`): the row's *Traces* table lists the run's, and every `trace_id` opens one. **Running now**: every agent run in progress (published live, every 12 s, by `publish_agent_events.py follow`, which `run_eval.sh` starts beside its agents), with what it is doing and why; the dashboard refreshes every 10 s. **Hunts**: one record per hunt (`hunt.sh`, a practice target or a real engagement), its steps as they happen, its agent runs and its candidates, from `harness/eval/publish_hunt.py`. By default only numbers and this repository's own stage and class names are published, never a host, a URL, a title or evidence; *real*, *false* and *precision* are a person's review of each draft, not the skeptic's word. Field reference: harness README, *Hunt telemetry*."
+            "content": "One record per harness run (`run_eval.sh`, or a `replay_skeptic.sh` replicate) and lab target, published to Loki by `harness/eval/publish_results.py`. **Precision, recall and false positives are the final stage's**: the skeptic's for VAmPI and crAPI, the map stage's (solved record) for Juice Shop and WebGoat. *Real findings kept* and *false confirmations* exist only for replays of hand-audited candidates. Replays score a fixed candidate set, so compare a replay with replays. Field reference: harness README, *Results dashboard*. **Agent activity**: what the agents of one run did and why (their turns, tool calls and decisions, redacted), from `harness/eval/publish_agent_events.py`; pick the run with `Agent run` or follow a `run_id` link in the run table. Each agent run is also a trace in Tempo (squad's spans, sent by `run_eval.sh`): the row's *Traces* table lists the run's, and every `trace_id` opens one. **Running now**: every agent run in progress (published live, every 12 s, by `publish_agent_events.py follow`, which `run_eval.sh` starts beside its agents), with what it is doing and why; the dashboard refreshes every 10 s. **Hunts**: one record per hunt (`hunt.sh`, a practice target or a real engagement), its steps as they happen, its agent runs and its candidates, from `harness/eval/publish_hunt.py`. By default only numbers and this repository's own stage and class names are published, never a host, a URL, a title or evidence; *real*, *false* and *precision* are a person's review of each draft, not the skeptic's word. A hunt run with `--telemetry full` also publishes what its agents do, as a lab run does: it is listed under **Running now** while it runs, and under **Agent activity** when its id is chosen as the run. Field reference: harness README, *Hunt telemetry*."
           }
         },
         {
@@ -5907,7 +5907,7 @@ data:
           "type": "table",
           "id": 43,
           "title": "Traces ($run)",
-          "description": "Every agent run of the run as a trace in Tempo, found by the bbh.run_id resource attribute run_eval.sh gives squad's exporter (TraceQL { resource.bbh.run_id = \"$run\" }). Open a trace for its waterfall: squad.run, then a `chat <model>` span per model turn with its `tool.<Name>` spans under it. Spans carry names, timing, sizes, token counts and errors, never assistant text, tool arguments or tool output. The table searches the last 14 days (the trace retention), not the dashboard's range (while that range is a relative one): Tempo keeps traces for 14 days and allows a search of up to 15, so the 14-day window never hits that cap. So a run older than 14 days lists none, as its agent events above are gone too.",
+          "description": "Every agent run of the run as a trace in Tempo, found by the bbh.run_id resource attribute run_eval.sh gives squad's exporter (TraceQL { resource.bbh.run_id = \"$run\" }). Open a trace for its waterfall: squad.run, then a `chat <model>` span per model turn with its `tool.<Name>` spans under it. Spans carry names, timing, sizes, token counts and errors, never assistant text, tool arguments or tool output. The table searches the last 14 days (the trace retention), not the dashboard's range (while that range is a relative one): Tempo keeps traces for 14 days and allows a search of up to 15, so the 14-day window never hits that cap. So a run older than 14 days lists none, as its agent events above are gone too. The Harness column is the program that ran the agent and sent the trace (the trace's service.name: squad). A hunt sends no traces, so a hunt chosen as the run lists none here; its agents' turns and tool calls are in the tables above.",
           "datasource": {
             "type": "tempo",
             "uid": "${tempo}"
@@ -5949,7 +5949,20 @@ data:
                 "filterable": true
               }
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^(traceService|Service)$/"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Harness"
+                  }
+                ]
+              }
+            ]
           }
         },
         {
