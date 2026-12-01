@@ -156,6 +156,14 @@ def _no_addresses(text):
             raise RackError(f"line {number} holds a MAC or IP address; {PRIVATE_HINT}")
 
 
+_KEY_RE = re.compile(r"[^a-z0-9]+")
+
+
+def device_key(name):
+    """A device's join key: its name as lowercase letters, digits and '-'."""
+    return _KEY_RE.sub("-", name.lower()).strip("-")
+
+
 def load_model(text):
     """Validate rack.yaml and return the model the generators work from."""
     try:
@@ -203,8 +211,15 @@ def load_model(text):
         if not isinstance(power, dict):
             raise RackError(f"{what}: power must have source and outlet")
         _known_keys(power, _POWER_KEYS, f"{what}: power")
+        key = device_key(name)
+        if not key:
+            raise RackError(f"{what}: the name needs at least one letter or digit")
+        for other in devices.values():
+            if other["key"] == key:
+                raise RackError(f"{what} and {other['name']!r} have the same key {key!r}; rename one")
         devices[name] = {
             "name": name,
+            "key": key,
             "kind": kind,
             "model": _text(raw.get("model"), f"{what}: model"),
             "role": _text(raw.get("role"), f"{what}: role"),
@@ -365,6 +380,7 @@ def port_expectations(model):
                 "switch": switch,
                 "port": str(port),
                 "device": far if far_port is None else f"{far} port {far_port}",
+                "device_key": dev["key"],
                 "kind": dev["kind"],
                 "check": check,
                 "through": cable["through"] or "",
@@ -606,7 +622,7 @@ def build_rule(model):
         "spec:",
         "  groups:",
         "    # What rack.yaml says should be on each switch port, as constant series.",
-        "    # MAC addresses are private: the dashboard joins them on by device name.",
+        "    # MAC addresses are private: the dashboard joins them on by device_key.",
         "    - name: rack.expected",
         "      interval: 1m",
         "      rules:",
@@ -624,6 +640,7 @@ def build_rule(model):
             "          expr: vector(1)",
             "          labels:",
             f"            device: {_q(dev['name'])}",
+            f"            device_key: {_q(dev['key'])}",
             f"            kind: {_q(dev['kind'])}",
         ]
     out += [
@@ -989,15 +1006,16 @@ def build_faceplate(dev, panel_id, grid):
 # --------------------------------------------------------------------------
 
 # A hidden constant dashboard variable holding one series per device with a
-# MAC address: {device, mac}. The MACs are private, so the ExternalSecret
-# fills them in; the recording rules only carry device names.
+# MAC address: {device_key, mac}. The MACs are private, so the ExternalSecret
+# fills them in; the recording rules only carry device keys. The key never
+# holds a quote or backslash, which Grafana would escape when interpolating.
 MAC_VAR = "rack_macs"
 
 
 def mac_map_expr(model):
     """PromQL for the device-to-MAC series, with placeholders for the MACs."""
     terms = [
-        f'label_replace(label_replace(vector(1), "device", {_q(dev["name"])}, "", ""), '
+        f'label_replace(label_replace(vector(1), "device_key", {_q(dev["key"])}, "", ""), '
         f'"mac", "{_device_slot(model, dev["name"], "mac", markdown=False)}", "", "")'
         for dev in model["devices"].values()
         if dev["mac"] and dev["kind"] not in UNIFI_KINDS
@@ -1007,7 +1025,7 @@ def mac_map_expr(model):
 
 def _with_mac(selector):
     """The given rack series with each device's private MAC added as a mac label."""
-    return f"({selector} * on (device) group_left (mac) (${{{MAC_VAR}}}))"
+    return f"({selector} * on (device_key) group_left (mac) (${{{MAC_VAR}}}))"
 
 
 def _regex(names):
@@ -1025,7 +1043,7 @@ _FACT_COLUMNS = ["patch_panel", "cable_label", "cable_color"]
 
 
 def _organize(order, renames, extra_hidden=()):
-    hidden = {"Time": True, "__name__": True, "Value #A": True, "cable": True}
+    hidden = {"Time": True, "__name__": True, "Value #A": True, "cable": True, "device_key": True}
     hidden.update({name: True for name in extra_hidden})
     return {
         "id": "organize",
@@ -1478,7 +1496,7 @@ def build_dashboard(model):
             "type": "constant",
             "name": MAC_VAR,
             "label": "Device MAC addresses",
-            "description": "One {device, mac} series per device, from the private rack details.",
+            "description": "One {device_key, mac} series per device, from the private rack details.",
             "hide": 2,
             "skipUrlSync": True,
             "query": mac_map_expr(model),

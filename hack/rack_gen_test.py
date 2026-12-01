@@ -255,6 +255,16 @@ class ModelTest(unittest.TestCase):
             "shelf already says where it is; remove mount",
         )
 
+    def test_device_names_that_give_no_key_or_the_same_key_are_rejected(self):
+        self.assert_rejected(
+            "  - name: Edge Switch\n", "  - name: bridge-1\n    kind: other\n  - name: Edge Switch\n",
+            "'bridge-1' and 'Bridge #1' have the same key 'bridge-1'",
+        )
+        self.assert_rejected(
+            "  - name: Edge Switch\n", '  - name: "#!"\n    kind: other\n  - name: Edge Switch\n',
+            "needs at least one letter or digit",
+        )
+
     def test_device_marked_outside_the_rack_cannot_keep_a_rack_position(self):
         self.assert_rejected(
             "in_rack: true\n    shelf: Shelf A", "in_rack: false\n    shelf: Shelf A",
@@ -307,8 +317,8 @@ class PrivateTest(unittest.TestCase):
         with self.assertRaisesRegex(rack_gen.RackError, "'Edge Switch': has a mac here"):
             private(PRIVATE.replace("  Laptop:", f'  Edge Switch: {{ mac: "{fake_mac(6)}" }}\n  Laptop:'))
 
-    def test_template_and_python_render_agree_on_what_is_filled(self):
-        """Every placeholder becomes a template action, and nothing private is left in the template."""
+    def test_template_has_an_action_for_every_placeholder_and_no_private_text(self):
+        """Every placeholder becomes a template action, Grafana legends are escaped, and nothing private is left."""
         text = rack_gen.dashboard_text(model())
         template = rack_gen.to_template(model(), text)
         self.assertNotIn("\u27e6", template)
@@ -460,11 +470,29 @@ class OutputTest(unittest.TestCase):
         dashboard = rendered()
         (variable,) = dashboard["templating"]["list"]
         self.assertEqual((variable["type"], variable["name"], variable["hide"]), ("constant", "rack_macs", 2))
-        self.assertIn(f'"device", "Bridge #1", "", ""), "mac", "{fake_mac(2)}"', variable["query"])
+        self.assertIn(f'"device_key", "bridge-1", "", ""), "mac", "{fake_mac(2)}"', variable["query"])
         self.assertNotIn('"Edge Switch"', variable["query"], "UniFi gear is checked by link, not MAC")
         for title in ("Rack elevation", "Moved or missing", "Not in rack.yaml", "Cables"):
             panel = next(p for p in dashboard["panels"] if p["title"] == title)
             self.assertTrue(any("${rack_macs}" in t["expr"] for t in panel["targets"]), title)
+
+    def test_quotes_in_a_device_name_never_reach_the_mac_join(self):
+        """Grafana escapes quotes and backslashes in a variable, so the join key must hold neither."""
+        name = "Amy's \\Host"
+        text, details = SAMPLE.replace("Host", name), PRIVATE.replace("Host", name)
+        rules = [
+            r for g in yaml.safe_load(rack_gen.generate(text)[rack_gen.RULE_OUT])["spec"]["groups"] for r in g["rules"]
+        ]
+        keys = {
+            (r["record"], r["labels"]["device"]): r["labels"]["device_key"]
+            for r in rules if r.get("labels", {}).get("device") == name
+        }
+        self.assertEqual(sorted(keys), [("rack_device_info", name), ("rack_port_info", name)])
+        self.assertEqual(set(keys.values()), {"amy-s-host"})
+        (variable,) = rendered(text, details)["templating"]["list"]
+        self.assertIn(f'"device_key", "amy-s-host", "", ""), "mac", "{fake_mac(3)}"', variable["query"])
+        self.assertNotIn("'", variable["query"])
+        self.assertNotIn("\\", variable["query"])
 
     def test_notes_show_public_and_private_facts(self):
         notes = next(p for p in rendered()["panels"] if p["title"].startswith("Notes"))["options"]["content"]

@@ -9,7 +9,7 @@ metadata:
 spec:
   groups:
     # What rack.yaml says should be on each switch port, as constant series.
-    # MAC addresses are private: the dashboard joins them on by device name.
+    # MAC addresses are private: the dashboard joins them on by device_key.
     - name: rack.expected
       interval: 1m
       rules:
@@ -20,6 +20,7 @@ spec:
             switch: "Big POE Switch"
             port: "1"
             device: "UDMPRO port 1"
+            device_key: "udmpro"
             kind: "gateway"
             check: "link"
         - record: rack_port_info
@@ -29,6 +30,7 @@ spec:
             switch: "Big POE Switch"
             port: "2"
             device: "Our Bedroom Amp"
+            device_key: "our-bedroom-amp"
             kind: "amp"
             check: "mac"
             cable_type: "CAT6a"
@@ -39,6 +41,7 @@ spec:
             switch: "Big POE Switch"
             port: "3"
             device: "grinnich_nas"
+            device_key: "grinnich-nas"
             kind: "nas"
             check: "mac"
         - record: rack_port_info
@@ -48,6 +51,7 @@ spec:
             switch: "Big POE Switch"
             port: "4"
             device: "Upstairs Guest Amp"
+            device_key: "upstairs-guest-amp"
             kind: "amp"
             check: "mac"
             cable_type: "CAT6a"
@@ -58,6 +62,7 @@ spec:
             switch: "Big POE Switch"
             port: "5"
             device: "UPS"
+            device_key: "ups"
             kind: "ups"
             check: "mac"
         - record: rack_port_info
@@ -67,6 +72,7 @@ spec:
             switch: "Big POE Switch"
             port: "6"
             device: "Dining Room Amp"
+            device_key: "dining-room-amp"
             kind: "amp"
             check: "mac"
             cable_type: "CAT6a"
@@ -77,6 +83,7 @@ spec:
             switch: "Big POE Switch"
             port: "7"
             device: "Top Floor Wireless Access Point"
+            device_key: "top-floor-wireless-access-point"
             kind: "access-point"
             check: "link"
         - record: rack_port_info
@@ -86,6 +93,7 @@ spec:
             switch: "Big POE Switch"
             port: "8"
             device: "Living Room and Kitchen Amp"
+            device_key: "living-room-and-kitchen-amp"
             kind: "amp"
             check: "mac"
             cable_type: "CAT6a"
@@ -96,6 +104,7 @@ spec:
             switch: "Big POE Switch"
             port: "9"
             device: "Main Floor Wireless Access Point"
+            device_key: "main-floor-wireless-access-point"
             kind: "access-point"
             check: "link"
         - record: rack_port_info
@@ -105,6 +114,7 @@ spec:
             switch: "Big POE Switch"
             port: "10"
             device: "Theater Amp"
+            device_key: "theater-amp"
             kind: "amp"
             check: "mac"
             unifi_label: "Theatre Amp"
@@ -116,6 +126,7 @@ spec:
             switch: "Big POE Switch"
             port: "11"
             device: "Basement Wireless Access Point"
+            device_key: "basement-wireless-access-point"
             kind: "access-point"
             check: "link"
         - record: rack_port_info
@@ -125,6 +136,7 @@ spec:
             switch: "Big POE Switch"
             port: "13"
             device: "Front Left Camera"
+            device_key: "front-left-camera"
             kind: "camera"
             check: "mac"
         - record: rack_port_info
@@ -134,6 +146,7 @@ spec:
             switch: "Big POE Switch"
             port: "15"
             device: "Front Right Camera"
+            device_key: "front-right-camera"
             kind: "camera"
             check: "mac"
         - record: rack_port_info
@@ -143,6 +156,7 @@ spec:
             switch: "Big POE Switch"
             port: "17"
             device: "Back Left Camera"
+            device_key: "back-left-camera"
             kind: "camera"
             check: "mac"
         - record: rack_port_info
@@ -152,6 +166,7 @@ spec:
             switch: "Big POE Switch"
             port: "19"
             device: "Back Right Camera"
+            device_key: "back-right-camera"
             kind: "camera"
             check: "mac"
         - record: rack_port_info
@@ -161,6 +176,7 @@ spec:
             switch: "Big POE Switch"
             port: "20"
             device: "SLZB-06 Zigbee Coordinator"
+            device_key: "slzb-06-zigbee-coordinator"
             kind: "other"
             check: "mac"
             unifi_label: "Amanda's Office"
@@ -171,6 +187,7 @@ spec:
             switch: "Big POE Switch"
             port: "22"
             device: "troy"
+            device_key: "troy"
             kind: "hub"
             check: "mac"
         - record: rack_port_info
@@ -180,6 +197,7 @@ spec:
             switch: "Big POE Switch"
             port: "23"
             device: "proxmox"
+            device_key: "proxmox"
             kind: "other"
             check: "mac"
         - record: rack_port_info
@@ -189,6 +207,7 @@ spec:
             switch: "Big POE Switch"
             port: "23"
             device: "k8s8"
+            device_key: "k8s8"
             kind: "node"
             check: "mac"
             through: "proxmox"
@@ -202,6 +221,7 @@ spec:
             switch: "Big POE Switch"
             port: "23"
             device: "signal-bridge"
+            device_key: "signal-bridge"
             kind: "other"
             check: "mac"
             through: "proxmox"
@@ -215,6 +235,7 @@ spec:
             switch: "Big POE Switch"
             port: "24"
             device: "lutron shade buttons"
+            device_key: "lutron-shade-buttons"
             kind: "other"
             check: "mac"
             unifi_label: "Lutron Shade Switches"
@@ -225,6 +246,7 @@ spec:
             switch: "Big POE Switch"
             port: "25"
             device: "k8s1"
+            device_key: "k8s1"
             kind: "node"
             check: "mac"
         - record: rack_port_info
@@ -234,6 +256,7 @@ spec:
             switch: "Big POE Switch"
             port: "26"
             device: "k8s5"
+            device_key: "k8s5"
             kind: "node"
             check: "mac"
             unifi_label: "k8s6"
@@ -244,6 +267,7 @@ spec:
             switch: "Big POE Switch"
             port: "27"
             device: "k8s2"
+            device_key: "k8s2"
             kind: "node"
             check: "mac"
         - record: rack_port_info
@@ -253,6 +277,7 @@ spec:
             switch: "Big POE Switch"
             port: "28"
             device: "Guest Room Apple TV"
+            device_key: "guest-room-apple-tv"
             kind: "client"
             check: "mac-when-on"
             unifi_label: "Guest Room Port"
@@ -263,6 +288,7 @@ spec:
             switch: "Big POE Switch"
             port: "29"
             device: "k8s3"
+            device_key: "k8s3"
             kind: "node"
             check: "mac"
         - record: rack_port_info
@@ -272,6 +298,7 @@ spec:
             switch: "Big POE Switch"
             port: "30"
             device: "k8s7"
+            device_key: "k8s7"
             kind: "node"
             check: "mac"
         - record: rack_port_info
@@ -281,6 +308,7 @@ spec:
             switch: "Big POE Switch"
             port: "32"
             device: "Basement Office Amp"
+            device_key: "basement-office-amp"
             kind: "amp"
             check: "mac"
             cable_type: "CAT6a"
@@ -291,6 +319,7 @@ spec:
             switch: "Big POE Switch"
             port: "33"
             device: "llm-server"
+            device_key: "llm-server"
             kind: "other"
             check: "mac"
         - record: rack_port_info
@@ -300,6 +329,7 @@ spec:
             switch: "Big POE Switch"
             port: "34"
             device: "Theater Room Switch port 2"
+            device_key: "theater-room-switch"
             kind: "switch"
             check: "link"
             unifi_label: "Theater Room Port"
@@ -310,6 +340,7 @@ spec:
             switch: "Big POE Switch"
             port: "35"
             device: "Hue Bridge #3"
+            device_key: "hue-bridge-3"
             kind: "bridge"
             check: "mac"
         - record: rack_port_info
@@ -319,6 +350,7 @@ spec:
             switch: "Big POE Switch"
             port: "37"
             device: "Amanda's Office Amp"
+            device_key: "amanda-s-office-amp"
             kind: "amp"
             check: "mac"
             unifi_label: "Amanda Office Amp"
@@ -330,6 +362,7 @@ spec:
             switch: "Big POE Switch"
             port: "38"
             device: "Our Bedroom Switch port 1"
+            device_key: "our-bedroom-switch"
             kind: "switch"
             check: "link"
             unifi_label: "Our Bedroom Port"
@@ -340,6 +373,7 @@ spec:
             switch: "Big POE Switch"
             port: "39"
             device: "Garage Amp"
+            device_key: "garage-amp"
             kind: "amp"
             check: "mac"
             cable_type: "CAT6a"
@@ -350,6 +384,7 @@ spec:
             switch: "Big POE Switch"
             port: "40"
             device: "Hue Bridge #2"
+            device_key: "hue-bridge-2"
             kind: "bridge"
             check: "mac"
         - record: rack_port_info
@@ -359,6 +394,7 @@ spec:
             switch: "Big POE Switch"
             port: "41"
             device: "k8s4"
+            device_key: "k8s4"
             kind: "node"
             check: "mac"
         - record: rack_port_info
@@ -368,6 +404,7 @@ spec:
             switch: "Big POE Switch"
             port: "42"
             device: "k8s9"
+            device_key: "k8s9"
             kind: "node"
             check: "mac"
         - record: rack_port_info
@@ -377,6 +414,7 @@ spec:
             switch: "Big POE Switch"
             port: "43"
             device: "k8s6"
+            device_key: "k8s6"
             kind: "node"
             check: "mac"
             unifi_label: "k8s5"
@@ -387,6 +425,7 @@ spec:
             switch: "Big POE Switch"
             port: "44"
             device: "Living Room Switch port 1"
+            device_key: "living-room-switch"
             kind: "switch"
             check: "link"
             unifi_label: "Living Room TV Port"
@@ -397,6 +436,7 @@ spec:
             switch: "Big POE Switch"
             port: "45"
             device: "Family Room Amp"
+            device_key: "family-room-amp"
             kind: "amp"
             check: "mac"
             cable_type: "CAT6a"
@@ -407,6 +447,7 @@ spec:
             switch: "Big POE Switch"
             port: "46"
             device: "Garage Camera"
+            device_key: "garage-camera"
             kind: "camera"
             check: "mac"
             unifi_label: "Garage Port"
@@ -417,6 +458,7 @@ spec:
             switch: "Big POE Switch"
             port: "47"
             device: "Our Bathroom Amp"
+            device_key: "our-bathroom-amp"
             kind: "amp"
             check: "mac"
             unifi_label: "Master Bath Amp"
@@ -428,6 +470,7 @@ spec:
             switch: "Big POE Switch"
             port: "48"
             device: "Nursery Amp"
+            device_key: "nursery-amp"
             kind: "amp"
             check: "mac"
             cable_type: "CAT6a"
@@ -438,6 +481,7 @@ spec:
             switch: "Big POE Switch"
             port: "49"
             device: "US XG 6 PoE port 6"
+            device_key: "us-xg-6-poe"
             kind: "switch"
             check: "link"
             unifi_label: "10GbE Switch"
@@ -449,6 +493,7 @@ spec:
             switch: "Living Room Switch"
             port: "1"
             device: "Big POE Switch port 44"
+            device_key: "big-poe-switch"
             kind: "switch"
             check: "link"
         - record: rack_port_info
@@ -458,6 +503,7 @@ spec:
             switch: "Living Room Switch"
             port: "2"
             device: "Living Room Apple TV"
+            device_key: "living-room-apple-tv"
             kind: "client"
             check: "mac-when-on"
         - record: rack_port_info
@@ -467,6 +513,7 @@ spec:
             switch: "Living Room Switch"
             port: "3"
             device: "Living Room Sonos"
+            device_key: "living-room-sonos"
             kind: "client"
             check: "mac"
         - record: rack_port_info
@@ -476,6 +523,7 @@ spec:
             switch: "Living Room Switch"
             port: "5"
             device: "Living Room Camera"
+            device_key: "living-room-camera"
             kind: "camera"
             check: "mac"
         - record: rack_port_info
@@ -485,6 +533,7 @@ spec:
             switch: "Our Bedroom Switch"
             port: "1"
             device: "Big POE Switch port 38"
+            device_key: "big-poe-switch"
             kind: "switch"
             check: "link"
         - record: rack_port_info
@@ -494,6 +543,7 @@ spec:
             switch: "Our Bedroom Switch"
             port: "4"
             device: "Our Bedroom Apple TV"
+            device_key: "our-bedroom-apple-tv"
             kind: "client"
             check: "mac-when-on"
         - record: rack_port_info
@@ -503,6 +553,7 @@ spec:
             switch: "Our Bedroom Switch"
             port: "5"
             device: "Hue Bridge #1"
+            device_key: "hue-bridge-1"
             kind: "bridge"
             check: "mac"
         - record: rack_port_info
@@ -512,6 +563,7 @@ spec:
             switch: "Theater Room Switch"
             port: "2"
             device: "Big POE Switch port 34"
+            device_key: "big-poe-switch"
             kind: "switch"
             check: "link"
         - record: rack_port_info
@@ -521,6 +573,7 @@ spec:
             switch: "Theater Room Switch"
             port: "4"
             device: "Theater Room Sony TV"
+            device_key: "theater-room-sony-tv"
             kind: "client"
             check: "mac-when-on"
         - record: rack_port_info
@@ -530,6 +583,7 @@ spec:
             switch: "Theater Room Switch"
             port: "6"
             device: "Theater Room Receiver"
+            device_key: "theater-room-receiver"
             kind: "client"
             check: "mac-when-on"
         - record: rack_port_info
@@ -539,6 +593,7 @@ spec:
             switch: "Theater Room Switch"
             port: "7"
             device: "Theater Room Sonos"
+            device_key: "theater-room-sonos"
             kind: "client"
             check: "mac"
             unifi_label: "Theater Room Sonos Port"
@@ -549,6 +604,7 @@ spec:
             switch: "Theater Room Switch"
             port: "8"
             device: "Theater Room Apple TV"
+            device_key: "theater-room-apple-tv"
             kind: "client"
             check: "mac-when-on"
         - record: rack_port_info
@@ -558,6 +614,7 @@ spec:
             switch: "UDMPRO"
             port: "1"
             device: "Big POE Switch port 1"
+            device_key: "big-poe-switch"
             kind: "switch"
             check: "link"
         - record: rack_port_info
@@ -567,6 +624,7 @@ spec:
             switch: "UDMPRO"
             port: "8"
             device: "CenturyLink"
+            device_key: "centurylink"
             kind: "isp"
             check: "link"
         - record: rack_port_info
@@ -576,6 +634,7 @@ spec:
             switch: "UDMPRO"
             port: "9"
             device: "Google Fiber"
+            device_key: "google-fiber"
             kind: "isp"
             check: "link"
         - record: rack_port_info
@@ -585,6 +644,7 @@ spec:
             switch: "US XG 6 PoE"
             port: "4"
             device: "Basement office switch"
+            device_key: "basement-office-switch"
             kind: "other"
             check: "link"
             unifi_label: "Basement Office Apple TV"
@@ -595,6 +655,7 @@ spec:
             switch: "US XG 6 PoE"
             port: "4"
             device: "Basement Office Apple TV"
+            device_key: "basement-office-apple-tv"
             kind: "client"
             check: "mac-when-on"
             through: "Basement office switch"
@@ -608,6 +669,7 @@ spec:
             switch: "US XG 6 PoE"
             port: "4"
             device: "Jayson's Office TV"
+            device_key: "jayson-s-office-tv"
             kind: "client"
             check: "mac-when-on"
             through: "Basement office switch"
@@ -621,6 +683,7 @@ spec:
             switch: "US XG 6 PoE"
             port: "4"
             device: "Jayson-PC"
+            device_key: "jayson-pc"
             kind: "client"
             check: "mac-when-on"
             through: "Basement office switch"
@@ -634,6 +697,7 @@ spec:
             switch: "US XG 6 PoE"
             port: "4"
             device: "bringer-of-despair"
+            device_key: "bringer-of-despair"
             kind: "client"
             check: "mac-when-on"
             through: "Basement office switch"
@@ -647,6 +711,7 @@ spec:
             switch: "US XG 6 PoE"
             port: "4"
             device: "ouroboros"
+            device_key: "ouroboros"
             kind: "client"
             check: "mac-when-on"
             through: "Basement office switch"
@@ -660,6 +725,7 @@ spec:
             switch: "US XG 6 PoE"
             port: "4"
             device: "serpent"
+            device_key: "serpent"
             kind: "node"
             check: "mac-when-on"
             through: "Basement office switch"
@@ -673,6 +739,7 @@ spec:
             switch: "US XG 6 PoE"
             port: "6"
             device: "Big POE Switch port 49"
+            device_key: "big-poe-switch"
             kind: "switch"
             check: "link"
             cable_type: "10G SFP+ DAC, 1 m (SFP-H10GB-CU1M)"
@@ -680,96 +747,115 @@ spec:
           expr: vector(1)
           labels:
             device: "troy"
+            device_key: "troy"
             kind: "hub"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "llm-server"
+            device_key: "llm-server"
             kind: "other"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "UPS"
+            device_key: "ups"
             kind: "ups"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "grinnich_nas"
+            device_key: "grinnich-nas"
             kind: "nas"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Hue Bridge #2"
+            device_key: "hue-bridge-2"
             kind: "bridge"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Hue Bridge #3"
+            device_key: "hue-bridge-3"
             kind: "bridge"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Our Bedroom Amp"
+            device_key: "our-bedroom-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Our Bathroom Amp"
+            device_key: "our-bathroom-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Upstairs Guest Amp"
+            device_key: "upstairs-guest-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Nursery Amp"
+            device_key: "nursery-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Dining Room Amp"
+            device_key: "dining-room-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Family Room Amp"
+            device_key: "family-room-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Living Room and Kitchen Amp"
+            device_key: "living-room-and-kitchen-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Amanda's Office Amp"
+            device_key: "amanda-s-office-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Theater Amp"
+            device_key: "theater-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Basement Office Amp"
+            device_key: "basement-office-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "Garage Amp"
+            device_key: "garage-amp"
             kind: "amp"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "proxmox"
+            device_key: "proxmox"
             kind: "other"
         - record: rack_device_info
           expr: vector(1)
           labels:
             device: "lutron shade buttons"
+            device_key: "lutron-shade-buttons"
             kind: "other"
     # What UniFi reports, reshaped to the same switch and port labels.
     - name: rack.live

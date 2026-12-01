@@ -20,7 +20,7 @@ must not be edited:
   it and writes the Secret `server-rack-dashboard`, labelled for Grafana's
   dashboard sidecar.
 - `rack-prometheusrule.yaml`: generated. The expected cables as Prometheus
-  series, by device name. It holds no MAC addresses.
+  series, by device name and device key. It holds no MAC addresses.
 
 ## Changing something
 
@@ -115,11 +115,16 @@ and the last good dashboard stays in place. Check it with
 ### How the MAC checks work without MACs in the repository
 
 The recording rules (`rack_port_info`, `rack_device_info`) name devices but
-carry no MAC addresses. The dashboard has a hidden constant variable,
-`rack_macs`, that the ExternalSecret fills with one `{device, mac}` series per
-device. The _Rack elevation_, _Moved or missing_, _Not in rack.yaml_, _Cables_
-and _Room switches_ queries join that on by device name and then match UniFi's
-clients by MAC, as before.
+carry no MAC addresses. Each also has a `device_key` label: the device name in
+lowercase letters, digits and `-` (so `Amanda's Office Amp` becomes
+`amanda-s-office-amp`). The dashboard has a hidden constant variable,
+`rack_macs`, that the ExternalSecret fills with one `{device_key, mac}` series
+per device. The _Rack elevation_, _Moved or missing_, _Not in rack.yaml_,
+_Cables_ and _Room switches_ queries join that on by `device_key` and then match
+UniFi's clients by MAC, as before. The join uses the key rather than the name
+because Grafana escapes quotes when it fills in the variable, so a name with an
+apostrophe would never match. Two devices whose names give the same key are
+rejected.
 
 ### Repository history
 
