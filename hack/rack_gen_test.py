@@ -21,7 +21,7 @@ rack:
 devices:
   - name: Core Switch
     kind: switch
-    mac: "AA:bb:cc:00:00:01"
+    mac: private
     ports: 8
     in_rack: true
     u: 9
@@ -33,24 +33,22 @@ devices:
     height_u: 2
   - name: "Bridge #1"   # quoted because of the hash
     kind: bridge
-    mac: "aa:bb:cc:00:00:02"
+    mac: private
     in_rack: true
     shelf: Shelf A
   - name: Host
     kind: other
-    mac: "aa:bb:cc:00:00:03"
-    ip: 10.0.0.3
+    mac: private
     in_rack: true
   - name: VM
     kind: node
-    mac: "aa:bb:cc:00:00:04"
+    mac: private
     in_rack: false
   - name: Laptop
     kind: client
     model: Notebook
     role: Desk machine
-    mac: "aa:bb:cc:00:00:05"
-    ip: 10.0.0.5
+    mac: private
     in_rack: false
     always_on: false
     watts: 65
@@ -78,8 +76,44 @@ cables:
 """
 
 
+def fake_mac(n):
+    """An obviously fake, locally administered MAC address (never a real device's)."""
+    return ":".join(["02", "00", "00", "00", "00", f"{n:02x}"])
+
+
+# Fake private details for SAMPLE. Addresses come from the documentation
+# ranges (RFC 5737) and fake_mac(), never from the real network.
+PRIVATE = f"""
+networks:
+  - name: Lab
+    vlan: untagged
+    cidr: 192.0.2.0/24
+    gateway: 192.0.2.1
+  - name: "Pipe | net"
+    vlan: 7
+    cidr: 198.51.100.0/24
+  - name: Spare
+    vlan: 9
+    enabled: false
+devices:
+  Core Switch: {{ mac: "{fake_mac(1).upper()}", ip: 192.0.2.2 }}
+  "Bridge #1": {{ mac: "{fake_mac(2)}" }}
+  Host: {{ mac: "{fake_mac(3)}", ip: 192.0.2.3 }}
+  VM: {{ mac: "{fake_mac(4)}" }}
+  Laptop: {{ mac: "{fake_mac(5)}", ip: 192.0.2.5 }}
+notes:
+  - 'A private note with "quotes" and {{{{ braces }}}}'
+discrepancies:
+  - A private discrepancy
+"""
+
+
 def model(text=SAMPLE):
     return rack_gen.load_model(text)
+
+
+def private(text=PRIVATE, rack=SAMPLE):
+    return rack_gen.load_private(text, model(rack))
 
 
 def drawn(text=SAMPLE):
@@ -99,19 +133,47 @@ def table(markdown):
     return {row["Item"]: row for row in rows}
 
 
+def filled(markdown, text=SAMPLE, details=PRIVATE):
+    """Generated markdown with the private details filled in."""
+    return rack_gen.render_private(model(text), private(details, text), markdown)
+
+
 def inventory(text=SAMPLE):
     """The Rack inventory table."""
-    return table(rack_gen.inventory_markdown(model(text)))
+    return table(filled(rack_gen.inventory_markdown(model(text)), text))
 
 
 def outside(text=SAMPLE):
     """The Not in the rack table."""
-    return table(rack_gen.outside_markdown(model(text)))
+    return table(filled(rack_gen.outside_markdown(model(text)), text))
+
+
+def rendered(text=SAMPLE, details=PRIVATE):
+    """The dashboard as the cluster renders it."""
+    return rack_gen.render_dashboard(model(text), private(details, text))
 
 
 class ModelTest(unittest.TestCase):
-    def test_mac_is_lowercased(self):
-        self.assertEqual(model()["devices"]["Core Switch"]["mac"], "aa:bb:cc:00:00:01")
+    def test_mac_private_marks_a_device_matched_by_mac(self):
+        self.assertTrue(model()["devices"]["Core Switch"]["mac"])
+        self.assertFalse(model()["devices"]["Edge Switch"]["mac"])
+
+    def test_addresses_and_networks_are_refused_in_rack_yaml(self):
+        for old, new, message in (
+            ("    mac: private\n    ports: 8", f'    mac: "{fake_mac(9)}"\n    ports: 8', "line .* MAC or IP address"),
+            ("    mac: private\n    ports: 8", f"    mac: {fake_mac(9).replace(':', '-')}\n    ports: 8", "MAC or IP"),
+            ("  height_u: 10\n", "  height_u: 10\n  notes:\n    - gateway is 192.0.2.1\n", "line 6 holds a MAC or IP"),
+            ("    mac: private\n    ports: 8", "    mac: yes\n    ports: 8", "mac must be private or blank"),
+            ("    kind: other\n", "    kind: other\n    ip: somewhere\n", "'Host': ip: it is private"),
+            ("    kind: other\n", "    kind: other\n    serial: ABC\n", "'Host': serial: it is private"),
+            ("devices:\n", "networks:\n  - name: Lab\ndevices:\n", "networks: it is private"),
+        ):
+            with self.subTest(new=new):
+                self.assert_rejected(old, new, message)
+
+    def test_version_numbers_are_not_mistaken_for_addresses(self):
+        text = SAMPLE.replace("  height_u: 10\n", '  height_u: 10\n  notes:\n    - "firmware v2.17, 120 V 15 A"\n')
+        self.assertEqual(model(text)["rack"]["notes"], ["firmware v2.17, 120 V 15 A"])
 
     def test_every_yaml_spelling_of_false_is_read_as_false(self):
         for word in ("False", "no", "off"):
@@ -132,15 +194,14 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(rows["Core Switch 3 > Laptop"]["check"], "mac-when-on")
         self.assertEqual(rows["Core Switch 8 > Edge Switch"]["check"], "link")
         self.assertEqual(rows["Edge Switch 1 > Core Switch"]["device"], "Core Switch port 8")
-        self.assertEqual(rows["Edge Switch 1 > Core Switch"]["mac"], "")
+        self.assertTrue(all("mac" not in row for row in rows.values()))
         self.assertEqual(rows["Core Switch 8 > Edge Switch"]["unifi_label"], "Edge uplink")
         self.assertEqual(rows["Edge Switch 1 > Core Switch"]["unifi_label"], "")
 
     def test_through_cable_to_a_device_without_a_mac_is_still_listed(self):
-        text = SAMPLE.replace('    mac: "aa:bb:cc:00:00:04"\n', "")
+        text = SAMPLE.replace("    kind: node\n    mac: private\n", "    kind: node\n")
         rows = {r["cable"]: r for r in rack_gen.port_expectations(model(text))}
         self.assertEqual(rows["Core Switch 2 > VM"]["check"], "none")
-        self.assertEqual(rows["Core Switch 2 > VM"]["mac"], "")
 
     def test_quoted_free_text_is_kept_as_typed(self):
         text = SAMPLE.replace("    label: B-1\n", '    label: "012"\n    patch_panel: "1:12"\n')
@@ -164,7 +225,6 @@ class ModelTest(unittest.TestCase):
             ("    kind: other\n", "    kind: other\n    power: { outlet: 4 }\n"),
             ("  height_u: 10\n", "  height_u: 10\n  notes:\n    - 2:07\n"),
             ("devices:\n", "discrepancies:\n  - 12\ndevices:\n"),
-            ("devices:\n", "networks:\n  - name: on\ndevices:\n"),
         ):
             with self.subTest(new=new):
                 self.assert_rejected(old, new, "double quotes")
@@ -174,7 +234,6 @@ class ModelTest(unittest.TestCase):
         self.assert_rejected("port: 8 }", "port: 9 }", "has 8 ports")
         self.assert_rejected("u: 5", "u: 9", "overlap")
         self.assert_rejected("u: 9", "u: 11", "above the 10U rack")
-        self.assert_rejected('"aa:bb:cc:00:00:03"', '"aa:bb:cc:00:00:02"', "is on both")
         self.assert_rejected("    through: Host\n", "", "two cables")
         self.assert_rejected("kind: bridge", "kind: toaster", "kind must be one of")
         self.assert_rejected("always_on: false", "always_on: sometimes", "always_on must be true, false or blank")
@@ -183,7 +242,6 @@ class ModelTest(unittest.TestCase):
         self.assert_rejected("    kind: other\n", "    kind: other\n    watts: lots\n", "watts must be a number")
         self.assert_rejected("  height_u: 10\n", "  height_u: 10\n  notes: one line\n", "rack.notes must be a list")
         self.assert_rejected("devices:\n", "discrepancies: one line\ndevices:\n", "discrepancies must be a list")
-        self.assert_rejected("devices:\n", "networks:\n  - Main\ndevices:\n", "bad network entry")
         self.assert_rejected(
             "    kind: other\n", "    kind: other\n    mount: rear\n    order: 3\n    height_u: 1\n",
             "mount already says where it is; remove order, height_u",
@@ -217,11 +275,49 @@ class ModelTest(unittest.TestCase):
             ("  height_u: 10\n", "  heigth_u: 10\n"),
             ("device: Core Switch, port: 1 }", "device: Core Switch, prot: 1 }"),
             ("    kind: other\n", "    kind: other\n    power: { sorce: UPS }\n"),  # codespell:ignore sorce
-            ("devices:\n", "networks:\n  - nmae: Main\ndevices:\n"),  # codespell:ignore nmae
             ("cables:\n", "cabels:\n"),
         ):
             with self.subTest(new=new):
                 self.assert_rejected(old, new, "unknown key")
+
+
+class PrivateTest(unittest.TestCase):
+    def assert_private_rejected(self, old, new, message):
+        self.assertIn(old, PRIVATE)
+        with self.assertRaisesRegex(rack_gen.RackError, message):
+            private(PRIVATE.replace(old, new))
+
+    def test_sample_private_details_are_accepted(self):
+        self.assertEqual(sorted(private()["devices"]), ["Bridge #1", "Core Switch", "Host", "Laptop", "VM"])
+
+    def test_private_mistakes_are_rejected(self):
+        self.assert_private_rejected("  Host:", "  Nobody:", "'Nobody' is not a device in rack.yaml")
+        self.assert_private_rejected(f'"{fake_mac(3)}"', f'"{fake_mac(2)}"', "same mac is on 'Bridge #1'")
+        self.assert_private_rejected(f'"{fake_mac(3)}"', '"not-a-mac"', "mac is not six hex pairs")
+        self.assert_private_rejected(f'mac: "{fake_mac(4)}"', "ip: 192.0.2.4", "'VM': rack.yaml says mac: private")
+        self.assert_private_rejected("    enabled: false", "    enabled: maybe", "enabled must be true, false or blank")
+        self.assert_private_rejected("    vlan: 9", "    vlan: 0", "vlan must be a whole number")
+        self.assert_private_rejected("  - name: Spare", "  - nmae: Spare", "unknown key")  # codespell:ignore nmae
+        self.assert_private_rejected("discrepancies:", "secrets:", "unknown key")
+        self.assert_private_rejected("  - name: Spare", "  - name: on", "double quotes")
+        self.assert_private_rejected("  - name: Spare\n    vlan: 9\n    enabled: false", "  - Spare", "bad network entry")
+        self.assert_private_rejected(f'mac: "{fake_mac(5)}", ', "", "'Laptop': rack.yaml says mac: private")
+
+    def test_a_mac_for_a_device_not_marked_private_is_rejected(self):
+        with self.assertRaisesRegex(rack_gen.RackError, "'Edge Switch': has a mac here"):
+            private(PRIVATE.replace("  Laptop:", f'  Edge Switch: {{ mac: "{fake_mac(6)}" }}\n  Laptop:'))
+
+    def test_template_and_python_render_agree_on_what_is_filled(self):
+        """Every placeholder becomes a template action, and nothing private is left in the template."""
+        text = rack_gen.dashboard_text(model())
+        template = rack_gen.to_template(model(), text)
+        self.assertNotIn("\u27e6", template)
+        self.assertTrue(template.startswith('{{ $p := .details | fromYaml }}'))
+        self.assertIn('{{"{{"}}device}}', template, "Grafana legends must be escaped from Go templates")
+        self.assertNotIn(fake_mac(1), template)
+        slots = rack_gen._SLOT_RE.findall(text)
+        self.assertEqual(template.count('dig "devices"'), sum(s.startswith("device:") for s in slots))
+        self.assertNotIn("\u27e6", rack_gen.render_private(model(), private(), text))
 
 
 class LayoutTest(unittest.TestCase):
@@ -270,14 +366,14 @@ class LayoutTest(unittest.TestCase):
         inside, others = inventory(text), outside(text)
         self.assertEqual(sorted([*inside, *others]), sorted(model(text)["devices"]))
         self.assertEqual(sorted(others), ["Edge Switch", "Fibre", "Laptop", "VM"])
-        self.assertEqual(inside["Host"]["IP"], "10.0.0.3")
-        self.assertEqual((inside["Core Switch"]["Kind"], inside["Core Switch"]["MAC"]), ("switch", "aa:bb:cc:00:00:01"))
+        self.assertEqual(inside["Host"]["IP"], "192.0.2.3")
+        self.assertEqual((inside["Core Switch"]["Kind"], inside["Core Switch"]["MAC"]), ("switch", fake_mac(1)))
         self.assertEqual((inside["Shelf A"]["Kind"], inside["Shelf A"]["MAC"]), ("shelf", ""))
         self.assertEqual(
             others["Laptop"],
             {
                 "Item": "Laptop", "Model": "Notebook", "Role": "Desk machine", "Kind": "client",
-                "MAC": "aa:bb:cc:00:00:05", "IP": "10.0.0.5", "Rated": "65 W", "Power source": "Desk strip",
+                "MAC": fake_mac(5), "IP": "192.0.2.5", "Rated": "65 W", "Power source": "Desk strip",
                 "Outlet": "2", "In rack": "no", "Notes": "Lives on the desk",
             },
         )
@@ -300,14 +396,20 @@ class OutputTest(unittest.TestCase):
     def test_outputs_are_deterministic_and_well_formed(self):
         first, second = rack_gen.generate(SAMPLE), rack_gen.generate(SAMPLE)
         self.assertEqual(first, second)
-        configmap = yaml.safe_load(first[rack_gen.DASH_OUT])
-        self.assertEqual(configmap["kind"], "ConfigMap")
-        self.assertEqual(configmap["metadata"]["labels"], {"grafana_dashboard": "1"})
+        external = yaml.safe_load(first[rack_gen.DASH_OUT])
+        self.assertEqual(external["kind"], "ExternalSecret")
+        self.assertEqual(external["metadata"]["annotations"], {"kustomize.toolkit.fluxcd.io/substitute": "disabled"})
+        self.assertEqual(external["spec"]["secretStoreRef"], {"kind": "ClusterSecretStore", "name": "onepassword-connect"})
         self.assertEqual(
-            configmap["metadata"]["annotations"],
-            {"grafana_folder": "Network", "kustomize.toolkit.fluxcd.io/substitute": "disabled"},
+            external["spec"]["data"],
+            [{"secretKey": "details", "remoteRef": {"key": rack_gen.PRIVATE_ITEM, "property": rack_gen.PRIVATE_FIELD}}],
         )
-        dashboard = json.loads(configmap["data"]["server-rack.json"])
+        template = external["spec"]["target"]["template"]
+        self.assertEqual(template["engineVersion"], "v2")
+        self.assertEqual(template["metadata"]["labels"], {"grafana_dashboard": "1"})
+        self.assertEqual(template["metadata"]["annotations"], {"grafana_folder": "Network"})
+        self.assertEqual(list(template["data"]), [rack_gen.DASHBOARD_KEY])
+        dashboard = rendered()
         self.assertEqual(dashboard["uid"], "server-rack")
         ids = [p["id"] for p in dashboard["panels"]]
         self.assertEqual(len(ids), len(set(ids)))
@@ -330,8 +432,7 @@ class OutputTest(unittest.TestCase):
 
     def test_no_table_shows_a_bare_value_column(self):
         """Grafana names a table query's value field Value, or Value #<refId> when the panel has several queries."""
-        configmap = yaml.safe_load(rack_gen.generate(SAMPLE)[rack_gen.DASH_OUT])
-        tables = [p for p in json.loads(configmap["data"]["server-rack.json"])["panels"] if p["type"] == "table"]
+        tables = [p for p in rendered()["panels"] if p["type"] == "table"]
         self.assertIn("Not in rack.yaml", [p["title"] for p in tables])
         for panel in tables:
             refs = [target["refId"] for target in panel["targets"]]
@@ -352,6 +453,32 @@ class OutputTest(unittest.TestCase):
         used = next(t for t in stat["targets"] if t["refId"] == "A")["expr"]
         self.assertNotIn("> 0", used.split(" and on ")[0])
         self.assertIn("unpoller_device_max_power_total", used)
+
+    def test_mac_join_lives_in_the_dashboard_not_the_rules(self):
+        rule = rack_gen.generate(SAMPLE)[rack_gen.RULE_OUT]
+        self.assertNotIn("mac:", rule.split("rack.live")[0])
+        dashboard = rendered()
+        (variable,) = dashboard["templating"]["list"]
+        self.assertEqual((variable["type"], variable["name"], variable["hide"]), ("constant", "rack_macs", 2))
+        self.assertIn(f'"device", "Bridge #1", "", ""), "mac", "{fake_mac(2)}"', variable["query"])
+        self.assertNotIn('"Edge Switch"', variable["query"], "UniFi gear is checked by link, not MAC")
+        for title in ("Rack elevation", "Moved or missing", "Not in rack.yaml", "Cables"):
+            panel = next(p for p in dashboard["panels"] if p["title"] == title)
+            self.assertTrue(any("${rack_macs}" in t["expr"] for t in panel["targets"]), title)
+
+    def test_notes_show_public_and_private_facts(self):
+        notes = next(p for p in rendered()["panels"] if p["title"].startswith("Notes"))["options"]["content"]
+        self.assertIn('- A private note with "quotes" and {{ braces }}', notes)
+        self.assertIn("- A private discrepancy", notes)
+        networks = notes.split("#### Networks")[1].split("####")[0]
+        self.assertIn("| Lab | untagged | 192.0.2.0/24 | 192.0.2.1 |", networks)
+        self.assertIn("| Pipe \\| net | 7 | 198.51.100.0/24 | **?** |", networks)
+        self.assertIn("| Spare (disabled) | 9 | **?** | **?** |", networks)
+
+    def test_missing_private_details_leave_blanks_not_errors(self):
+        dashboard = rack_gen.render_dashboard(model(), {})
+        inside = table(next(p for p in dashboard["panels"] if p["title"] == "Rack inventory")["options"]["content"])
+        self.assertEqual((inside["Host"]["MAC"], inside["Host"]["IP"]), ("", ""))
 
     def test_committed_files_match_rack_yaml(self):
         outputs = rack_gen.generate(rack_gen.FACTS.read_text(encoding="utf-8"))
