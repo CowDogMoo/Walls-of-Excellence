@@ -88,7 +88,7 @@ _MAC_RE = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
 # Anything in rack.yaml that looks like a MAC or an IPv4 address.
 _ADDRESS_RE = re.compile(
     r"(?<![0-9A-Fa-f:])[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}(?![0-9A-Fa-f:])"
-    r"|(?<![\d.])\d{1,3}(\.\d{1,3}){3}(?![\d.])"
+    r"|(?<!\d)(?<!\d\.)\d{1,3}(\.\d{1,3}){3}(?!\.?\d)"
 )
 
 _TOP_KEYS = {"rack", "discrepancies", "devices", "cables"}

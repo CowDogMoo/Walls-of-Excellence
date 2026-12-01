@@ -163,6 +163,7 @@ class ModelTest(unittest.TestCase):
             ("    mac: private\n    ports: 8", f'    mac: "{fake_mac(9)}"\n    ports: 8', "line .* MAC or IP address"),
             ("    mac: private\n    ports: 8", f"    mac: {fake_mac(9).replace(':', '-')}\n    ports: 8", "MAC or IP"),
             ("  height_u: 10\n", "  height_u: 10\n  notes:\n    - gateway is 192.0.2.1\n", "line 6 holds a MAC or IP"),
+            ("  height_u: 10\n", "  height_u: 10\n  notes:\n    - it sits at 192.0.2.1.\n", "line 6 holds a MAC or IP"),
             ("    mac: private\n    ports: 8", "    mac: yes\n    ports: 8", "mac must be private or blank"),
             ("    kind: other\n", "    kind: other\n    ip: somewhere\n", "'Host': ip: it is private"),
             ("    kind: other\n", "    kind: other\n    serial: ABC\n", "'Host': serial: it is private"),
