@@ -146,8 +146,8 @@ Devices (`devices:`):
   None are recorded. Until every positioned item has both `u` and `height_u`,
   the rack is drawn in top-to-bottom order and not to scale. Once they all do,
   it is drawn to scale with empty units shown.
-- **`height_u`**: missing for the front power strip, the six shelves and the
-  TRO.Y.
+- **`height_u`**: missing for the front power strip, the six shelves, the
+  TRO.Y and llm-server.
 - **`power.source` and `power.outlet`**: which strip or UPS feeds each device
   and which outlet. Only the PoE-powered nodes are filled in. k8s7 draws no
   PoE, so record what powers it.

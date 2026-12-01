@@ -1,7 +1,6 @@
 """Tests for hack/rack-gen.py. Run: python3 -I hack/rack_gen_test.py"""
 
 import importlib.util
-import json
 import sys
 import unittest
 from pathlib import Path
