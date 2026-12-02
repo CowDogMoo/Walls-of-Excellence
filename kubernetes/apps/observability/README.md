@@ -96,3 +96,13 @@ network as a speaker reaches it directly, and only the speaker's own log
 (above) shows that. Repeats of one conversation within a poll are folded into
 one line: `count` says how many there were and `last_time` when the newest
 one started.
+
+### Gateway log forwarding
+
+The gateway's own log lines, the multicast relay's among them, reach Vector
+through UniFi's built-in remote-syslog setting. UniFi generates the gateway's
+syslog-ng config from that setting, so nothing on the gateway is edited by
+hand. Don't add a syslog-ng `conf.d` file that sends to the same destination:
+syslog-ng sees the duplicate and refuses to start, and the gateway then
+forwards nothing. That duplicate is why the relay's lines were missing from
+Loki until 2026-12-02.

@@ -188,11 +188,44 @@ data:
         },
         {
           "id": 1,
-          "title": "Multicast Relay",
-          "type": "text",
+          "title": "SSDP Multicast Relay",
+          "description": "SSDP packets per minute that the gateway's multicast relay script forwarded between networks, from its log lines. No Activity means the relay stopped or its log lines stopped reaching Loki.",
+          "type": "stat",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "targets": [
+            {
+              "expr": "sum(rate({source=\"unifi\", device=\"UDMPRO\"} |= \"multicast-relay.py\" |= \"[SSDP] Relayed \" [5m])) * 60 or vector(0)",
+              "legendFormat": "SSDP relays/min",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": 0 },
+                  { "color": "yellow", "value": 1 },
+                  { "color": "green", "value": 5 }
+                ]
+              },
+              "unit": "short",
+              "decimals": 1,
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": { "text": "No Activity", "color": "red" }
+                  }
+                }
+              ]
+            }
+          },
           "options": {
-            "mode": "markdown",
-            "content": "The gateway's SSDP relay is running and logs what it relays, but those log lines are not forwarded to Loki yet, so relay activity cannot be charted here. mDNS is handled by UniFi's built-in mDNS service. The switches' per-port multicast traffic (from unpoller) is charted under **Switch Port Multicast Traffic by Device**; it is not relay activity."
+            "colorMode": "background",
+            "graphMode": "area",
+            "justifyMode": "center",
+            "textMode": "value_and_name"
           },
           "gridPos": { "h": 4, "w": 12, "x": 0, "y": 4 }
         },
@@ -314,7 +347,7 @@ data:
         {
           "id": 8,
           "title": "Switch Port Multicast Traffic by Device",
-          "description": "The switches' per-port multicast traffic: multicast packets received plus transmitted per second on each device's ports, from unpoller. This is not relay activity: the gateway logs SSDP relay events locally, but they are not forwarded to Loki.",
+          "description": "The switches' per-port multicast traffic: multicast packets received plus transmitted per second on each device's ports, from unpoller. This is not relay activity, which is charted under Multicast Relay Activity.",
           "type": "timeseries",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
@@ -414,7 +447,71 @@ data:
             "sortOrder": "Descending",
             "maxLines": 50
           },
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 24 }
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 32 }
+        },
+        {
+          "id": 9,
+          "title": "Multicast Relay Activity",
+          "description": "Packets per second the gateway's multicast relay script forwarded, by the protocol tag in its log lines. Relays configured without a tag show as other.",
+          "type": "timeseries",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "interval": "1m",
+          "targets": [
+            {
+              "expr": "sum by (relay_protocol) (rate({source=\"unifi\", device=\"UDMPRO\"} |= \"multicast-relay.py\" |= \"Relayed \" | regexp `[A-Z]+: (?:\\[(?P<relay_protocol>[^\\]]+)\\] )?Relayed ` | label_format relay_protocol=`{{ or .relay_protocol \"other\" }}` [$__auto]))",
+              "legendFormat": "{{relay_protocol}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 20,
+                "gradientMode": "opacity",
+                "spanNulls": false,
+                "showPoints": "never"
+              },
+              "unit": "ops",
+              "decimals": 2
+            }
+          },
+          "options": {
+            "tooltip": { "mode": "multi", "sort": "desc" },
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": ["lastNotNull", "mean"]
+            }
+          },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 }
+        },
+        {
+          "id": 19,
+          "title": "Recent Multicast Relay Events",
+          "type": "logs",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "targets": [
+            {
+              "expr": "{source=\"unifi\", device=\"UDMPRO\"} |= \"multicast-relay.py\" | json relay_message=\"message\" | line_format `{{ regexReplaceAll \"^.*multicast-relay\\\\.py \" .relay_message \"\" }}`",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "showLabels": false,
+            "showCommonLabels": false,
+            "wrapLogMessage": true,
+            "prettifyLogMessage": false,
+            "enableLogDetails": true,
+            "dedupStrategy": "numbers",
+            "sortOrder": "Descending",
+            "maxLines": 50
+          },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 }
         }
       ]
     }
