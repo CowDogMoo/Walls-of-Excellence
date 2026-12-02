@@ -114,7 +114,7 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "sum by (dst) (rate({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json dst=\"dst\" [$__auto])) and on (dst) topk(10, sum by (dst) (count_over_time({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json dst=\"dst\" [$__range])))",
+              "expr": "sum by (dst) (rate({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json dst=\"dst\" [$__auto]))",
               "legendFormat": "{{dst}}",
               "refId": "A"
             }
