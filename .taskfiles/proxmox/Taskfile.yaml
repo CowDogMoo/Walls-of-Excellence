@@ -586,9 +586,9 @@ tasks:
       NODE: '{{.NODE | default ""}}'
       IP: '{{.IP | default ""}}'
       SOURCE: '{{.SOURCE | default "k8s8"}}'
-      ADDRESS_FIELD: '{{.NODE | upper}}_ADDRESS'
+      ADDRESS_FIELD: "{{.NODE | upper}}_ADDRESS"
     env:
-      NODE_ADDRESS: '{{.IP}}'
+      NODE_ADDRESS: "{{.IP}}"
     cmds:
       - |
         if [ -z "{{.NODE}}" ]; then
