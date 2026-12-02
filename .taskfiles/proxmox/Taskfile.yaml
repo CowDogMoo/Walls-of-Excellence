@@ -611,10 +611,21 @@ tasks:
         fi
 
         OP_HOME="$HOME/.local/state/op-home"
-        STORED_ADDRESS=$(HOME="$OP_HOME" op read "op://automation/cluster-network-addresses/{{.ADDRESS_FIELD}}" 2>/dev/null || true)
+        OP_READ_ERR=$(mktemp)
+        if STORED_ADDRESS=$(HOME="$OP_HOME" op read "op://automation/cluster-network-addresses/{{.ADDRESS_FIELD}}" 2> "$OP_READ_ERR"); then
+          :
+        elif grep -q "isn't a field in the" "$OP_READ_ERR"; then
+          STORED_ADDRESS=""
+        else
+          echo "Error: Could not read field {{.ADDRESS_FIELD}} of 1Password item cluster-network-addresses:"
+          cat "$OP_READ_ERR"
+          rm -f "$OP_READ_ERR"
+          exit 1
+        fi
+        rm -f "$OP_READ_ERR"
         if [ -n "$NODE_ADDRESS" ]; then
           if [ -z "$STORED_ADDRESS" ]; then
-            if ! HOME="$OP_HOME" op item edit cluster-network-addresses --vault automation "{{.ADDRESS_FIELD}}[text]=$NODE_ADDRESS" > /dev/null 2>&1; then
+            if ! HOME="$OP_HOME" op item edit cluster-network-addresses --vault automation "{{.ADDRESS_FIELD}}[text]=$NODE_ADDRESS" > /dev/null; then
               echo "Error: Could not store IP in field {{.ADDRESS_FIELD}} of 1Password item cluster-network-addresses"
               exit 1
             fi
