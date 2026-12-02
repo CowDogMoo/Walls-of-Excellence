@@ -57,7 +57,7 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "sum(rate({source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" |~ \"DPT=(5353|1900|10001)[^0-9]\" [5m])) * 60",
+              "expr": "sum(rate({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json dpt=\"dpt\" | dpt=~\"^(5353|1900|10001)$\" [5m])) * 60 or vector(0)",
               "legendFormat": "Discovery Ports Blocked/min",
               "refId": "A"
             }
@@ -114,7 +114,7 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "sum by (dst) (rate({source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" | regexp `DST=(?P<dst>[0-9.]+)` [1m]))",
+              "expr": "sum by (dst) (rate({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json dst=\"dst\" [$__auto]))",
               "legendFormat": "{{dst}}",
               "refId": "A"
             }
@@ -155,7 +155,7 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "sum by (in_iface, out_iface) (rate({source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" | regexp `IN=(?P<in_iface>\\w+) OUT=(?P<out_iface>\\w+)` [1m]))",
+              "expr": "sum by (in_iface, out_iface) (rate({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json in_iface=\"device_inbound_interface\", out_iface=\"device_outbound_interface\" [$__auto]))",
               "legendFormat": "{{in_iface}} -> {{out_iface}}",
               "refId": "A"
             }
@@ -196,20 +196,21 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "topk(10, sum by (src) (count_over_time({source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" | regexp `SRC=(?P<src>[0-9.]+)` [30m])))",
-              "legendFormat": "{{src}}",
+              "expr": "topk(10, sum by (src_alias, src) (count_over_time({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json src=\"src_client_ip\", src_alias=\"src_client_alias\" [$__range])))",
+              "legendFormat": "{{src_alias}} ({{src}})",
+              "queryType": "instant",
               "refId": "A"
             }
           ],
           "fieldConfig": {
             "defaults": {
-              "displayName": "${__field.labels.src}",
               "mappings": [],
               "unit": "short"
             },
             "overrides": []
           },
           "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "pieType": "donut",
             "displayLabels": ["name", "percent"],
             "legendDisplayMode": "table",
@@ -228,8 +229,9 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "topk(10, sum by (dst) (count_over_time({source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" | regexp `DST=(?P<dst>[0-9.]+)` [30m])))",
+              "expr": "topk(10, sum by (dst) (count_over_time({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json dst=\"dst\" [$__range])))",
               "legendFormat": "{{dst}}",
+              "queryType": "instant",
               "refId": "A"
             }
           ],
@@ -242,6 +244,7 @@ data:
             "overrides": []
           },
           "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "pieType": "donut",
             "displayLabels": ["name", "percent"],
             "legendDisplayMode": "table",
@@ -255,25 +258,27 @@ data:
         },
         {
           "id": 24,
-          "title": "Firewall Rules Triggered",
+          "title": "Firewall Policies Triggered",
           "type": "piechart",
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "topk(10, sum by (rule) (count_over_time({source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" | regexp `DROP FIREWALL_RULE (?P<rule>[\\w-]+) IN=` [30m])))",
-              "legendFormat": "{{rule}}",
+              "expr": "topk(10, sum by (policy) (count_over_time({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json policy=\"policy_name\" [$__range])))",
+              "legendFormat": "{{policy}}",
+              "queryType": "instant",
               "refId": "A"
             }
           ],
           "fieldConfig": {
             "defaults": {
-              "displayName": "${__field.labels.rule}",
+              "displayName": "${__field.labels.policy}",
               "mappings": [],
               "unit": "short"
             },
             "overrides": []
           },
           "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "pieType": "donut",
             "displayLabels": ["name", "percent"],
             "legendDisplayMode": "table",
@@ -292,8 +297,9 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "sum by (proto) (count_over_time({source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" | regexp `PROTO=(?P<proto>\\w+)` [30m]))",
+              "expr": "sum by (proto) (count_over_time({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json proto=\"proto\" [$__range]))",
               "legendFormat": "{{proto}}",
+              "queryType": "instant",
               "refId": "A"
             }
           ],
@@ -314,6 +320,7 @@ data:
             "overrides": []
           },
           "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "orientation": "horizontal",
             "displayMode": "gradient",
             "showUnfilled": true,
@@ -331,7 +338,7 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "{source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" | regexp `SRC=(?P<src>[0-9.]+) DST=(?P<dst>[0-9.]+) .* PROTO=(?P<proto>\\w+) .* DPT=(?P<dpt>\\d+)` | line_format `[{{.proto}}] {{.src}} -> {{.dst}}:{{.dpt}} BLOCKED`",
+              "expr": "{source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json proto=\"proto\", src=\"src_client_ip\", src_alias=\"src_client_alias\", dst=\"dst\", dpt=\"dpt\", policy=\"policy_name\" | line_format `[{{.proto}}] {{.src_alias}} ({{.src}}) -> {{.dst}}{{if .dpt}}:{{.dpt}}{{end}} blocked by {{.policy}}`",
               "refId": "A"
             }
           ],

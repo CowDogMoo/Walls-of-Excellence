@@ -72,6 +72,13 @@ spec:
         split_queries_by_interval: 15m
         max_cache_freshness_per_query: 10m
         max_entries_limit_per_query: 10000
+        # The cap applies to the inner "sum by" of a topk, not to topk's
+        # output. AdGuard's top-domains panel groups by query_host (~600
+        # distinct per hour, ~2,700 per week) and the firewall panels group by
+        # destination (~800 per day), so the default 500 fails them.
+        # approx_topk, Loki's documented answer, fails to parse on 3.6
+        # (grafana/loki#23150).
+        max_query_series: 5000
         query_timeout: 10m
         max_concurrent_tail_requests: 10
         max_query_length: 721h # 30 days
