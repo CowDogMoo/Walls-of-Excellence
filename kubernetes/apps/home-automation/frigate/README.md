@@ -1,7 +1,7 @@
 # Frigate
 
-NVR for the wired cameras on VLAN 40. Pulls RTSP directly from the cameras;
-Synology Surveillance Station is not in the path.
+NVR for the wired cameras on the camera network. Pulls RTSP directly from the
+cameras; Synology Surveillance Station is not in the path.
 
 Camera names, addresses, stream paths, and the whole `config.yml` body live in
 1Password, not in this repo — see [Configuration](#configuration).
@@ -17,8 +17,8 @@ Rockchip BSP kernel (`6.1.0-1025-rockchip`) and the RK3588 media devices.
 | RKNN runtime | `/usr/lib/librknnrt.so`, `rknnlite` imports |
 | SoC autodetect | `rk3588` (requires privileged — see below) |
 | Live 4K HEVC decode via `hevc_rkmpp` | 240 frames @ realtime |
-| k8s9 → VLAN 40 RTSP | reachable, no firewall change needed |
-| MetalLB `192.168.20.18` TCP+UDP on 8555 | assigned |
+| k8s9 → camera network RTSP | reachable, no firewall change needed |
+| MetalLB address (`FRIGATE_LB_ADDRESS`) TCP+UDP on 8555 | assigned |
 
 ## Camera facts (measured, not assumed)
 
@@ -218,12 +218,12 @@ Retrieve the restream credential (stable across calls; re-check if SS is
 reconfigured):
 
 ```sh
-SID=$(curl -sk -G https://192.168.20.210:5001/webapi/entry.cgi \
+SID=$(curl -sk -G https://<nas-address>:5001/webapi/entry.cgi \
   --data-urlencode api=SYNO.API.Auth --data-urlencode version=6 \
   --data-urlencode method=login --data-urlencode account=<dsm-user> \
   --data-urlencode passwd=<dsm-pass> --data-urlencode session=SurveillanceStation \
   --data-urlencode format=sid | jq -r .data.sid)
-curl -sk -G https://192.168.20.210:5001/webapi/entry.cgi \
+curl -sk -G https://<nas-address>:5001/webapi/entry.cgi \
   --data-urlencode api=SYNO.SurveillanceStation.Camera --data-urlencode version=9 \
   --data-urlencode method=GetLiveViewPath --data-urlencode idList=<ss-camera-id> \
   --data-urlencode _sid=$SID | jq -r '.data[].rtspPath'
@@ -296,16 +296,19 @@ A device plugin was tested and does solve device access
 not defeat the `/sys/firmware` mask, so it cannot replace privileged on its own.
 
 Given Frigate parses untrusted video from network cameras, compensating
-controls matter: keep VLAN 40 isolated, keep the cameras off the internet, and
-pin the image tag rather than tracking `stable-rk`.
+controls matter: keep the camera network isolated, keep the cameras off the
+internet, and pin the image tag rather than tracking `stable-rk`.
 
 ## Access
 
 | Route | Address |
 | --- | --- |
 | Web UI | `https://frigate.techvomit.xyz` (Frigate's own auth on 8971) |
-| RTSP restream | `rtsp://192.168.20.18:8554/<camera>` |
-| WebRTC live view | `192.168.20.18:8555` TCP+UDP |
+| RTSP restream | `rtsp://<frigate-lb-address>:8554/<camera>` |
+| WebRTC live view | `<frigate-lb-address>:8555` TCP+UDP |
+
+`<frigate-lb-address>` is `FRIGATE_LB_ADDRESS` in the 1Password item
+`cluster-network-addresses`, and `<nas-address>` above is `NAS_ADDRESS` there.
 
 DNS comes from external-dns. The zone is publicly resolvable but points at
 RFC1918 addresses, so remote access requires the UDM Pro VPN.

@@ -82,7 +82,7 @@ spec:
     - name: "null"
     - name: signal
       webhookConfigs:
-        - url: http://192.168.20.45:8081/
+        - url: http://${SIGNAL_BRIDGE_ADDRESS}:8081/
           sendResolved: true
     - name: pushover
       pushoverConfigs:

@@ -17,7 +17,7 @@ spec:
       # K3s default service CIDR - adjust if you've customized your cluster
       - "10.43.0.0/16"
       # Local network for LoadBalancer IPs
-      - "192.168.20.0/24"
+      - "${BOSS_SUBNET}"
 
   # Tags applied to this device in Tailscale
   tags:

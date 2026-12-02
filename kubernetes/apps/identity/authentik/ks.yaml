@@ -19,3 +19,9 @@ spec:
   interval: 1h
   retryInterval: 2m
   timeout: 15m
+  dependsOn:
+    - name: cluster-network-addresses
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-network-addresses

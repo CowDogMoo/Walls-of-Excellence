@@ -17,3 +17,9 @@ spec:
   targetNamespace: observability
   timeout: 5m
   wait: false
+  dependsOn:
+    - name: cluster-network-addresses
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-network-addresses

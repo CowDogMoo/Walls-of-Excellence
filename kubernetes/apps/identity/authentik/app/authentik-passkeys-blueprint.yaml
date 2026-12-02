@@ -3,6 +3,8 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: authentik-passkeys-blueprint
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
   namespace: identity
 data:
   enroll-passkey.yaml: |

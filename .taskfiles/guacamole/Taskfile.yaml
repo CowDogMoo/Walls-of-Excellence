@@ -45,9 +45,9 @@ tasks:
         PASSWORD - VNC password (or macOS account password)
 
       Usage:
-        task guacamole:add-connection NAME=myserver PROTOCOL=ssh VAULT=homelab HOSTNAME=192.168.1.10 PORT=22 USERNAME=admin
-        task guacamole:add-connection NAME=win11 PROTOCOL=rdp VAULT=homelab HOSTNAME=192.168.1.20 PORT=3389 USERNAME=admin PASSWORD=secret
-        task guacamole:add-connection NAME=mac PROTOCOL=vnc VAULT=homelab HOSTNAME=192.168.1.30 PORT=5900 USERNAME=admin PASSWORD=secret
+        task guacamole:add-connection NAME=myserver PROTOCOL=ssh VAULT=homelab HOSTNAME=192.0.2.10 PORT=22 USERNAME=admin
+        task guacamole:add-connection NAME=win11 PROTOCOL=rdp VAULT=homelab HOSTNAME=192.0.2.20 PORT=3389 USERNAME=admin PASSWORD=secret
+        task guacamole:add-connection NAME=mac PROTOCOL=vnc VAULT=homelab HOSTNAME=192.0.2.30 PORT=5900 USERNAME=admin PASSWORD=secret
     vars:
       NAME: "{{.NAME}}"
       PROTOCOL: "{{.PROTOCOL}}"
@@ -289,8 +289,8 @@ tasks:
         PASSWORD - VNC password (or macOS account password)
 
       Usage:
-        task guacamole:create-1password-item NAME=myserver PROTOCOL=ssh VAULT=homelab HOSTNAME=192.168.1.10 PORT=22 USERNAME=admin
-        task guacamole:create-1password-item NAME=win11 PROTOCOL=rdp VAULT=homelab HOSTNAME=192.168.1.20 PORT=3389 USERNAME=admin PASSWORD=secret
+        task guacamole:create-1password-item NAME=myserver PROTOCOL=ssh VAULT=homelab HOSTNAME=192.0.2.10 PORT=22 USERNAME=admin
+        task guacamole:create-1password-item NAME=win11 PROTOCOL=rdp VAULT=homelab HOSTNAME=192.0.2.20 PORT=3389 USERNAME=admin PASSWORD=secret
     vars:
       NAME: "{{.NAME}}"
       PROTOCOL: "{{.PROTOCOL}}"

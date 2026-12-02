@@ -11,6 +11,7 @@ spec:
       app.kubernetes.io/name: *app
   dependsOn:
     - name: onepassword
+    - name: cluster-network-addresses
   interval: 30m
   path: ./kubernetes/apps/home-automation/mealie/app
   prune: true
@@ -21,3 +22,7 @@ spec:
   targetNamespace: home-automation
   timeout: 5m
   wait: false
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-network-addresses

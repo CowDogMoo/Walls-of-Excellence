@@ -8,7 +8,7 @@ automated secret injection from 1Password.
 
 ```bash
 # Create a new K8s node (complete workflow)
-task proxmox:create NODE=k8s9 IP=192.168.20.201
+task proxmox:create NODE=k8s9 IP=<node-address>
 ```
 
 ## Setup
@@ -66,8 +66,14 @@ qm template $VM_ID
 ### Create a Node
 
 ```bash
-task proxmox:create NODE=k8s9 IP=192.168.20.201
+task proxmox:create NODE=k8s9 IP=<node-address>
 ```
+
+The address is not written to the repo. `IP=` stores it in the `K8S9_ADDRESS`
+field (`<NODE>_ADDRESS`, upper-cased) of the 1Password item
+`cluster-network-addresses`, and the new `terragrunt.hcl.tpl` references that
+field. The task stops if the field already holds a different address. Leave
+out `IP=` when the field is already set.
 
 ### Common Tasks
 

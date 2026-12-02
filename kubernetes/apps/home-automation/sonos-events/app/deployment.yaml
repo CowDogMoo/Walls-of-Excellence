@@ -34,7 +34,7 @@ spec:
             # Any one reachable speaker returns the whole household, so two
             # seeds on different shelves are enough to survive one being off.
             - name: SONOS_SEEDS
-              value: 192.168.30.104,192.168.30.101
+              value: ${SONOS_AMP_1_ADDRESS},${SONOS_AMP_2_ADDRESS}
             - name: POLL_SECONDS
               value: "2"
             # Speakers push changes to this address, so it must be one they

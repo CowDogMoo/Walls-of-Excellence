@@ -11,6 +11,7 @@ spec:
       app.kubernetes.io/name: *app
   dependsOn:
     - name: loki
+    - name: cluster-network-addresses
   interval: 30m
   path: ./kubernetes/apps/observability/alloy/app
   prune: true
@@ -21,3 +22,7 @@ spec:
   targetNamespace: observability
   timeout: 15m
   wait: false
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-network-addresses

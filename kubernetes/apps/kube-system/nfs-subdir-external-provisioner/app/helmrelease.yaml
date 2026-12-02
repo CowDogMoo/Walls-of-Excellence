@@ -42,7 +42,7 @@ spec:
       pullPolicy: IfNotPresent
 
     nfs:
-      server: 192.168.20.210
+      server: ${NAS_ADDRESS}
       path: /volume1/k8s
       mountOptions:
       volumeName: nfs-subdir-external-provisioner-root

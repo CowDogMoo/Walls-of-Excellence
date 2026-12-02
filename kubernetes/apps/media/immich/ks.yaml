@@ -12,6 +12,7 @@ spec:
   dependsOn:
     - name: cloudnative-pg
     - name: nfs-subdir-external-provisioner
+    - name: cluster-network-addresses
   interval: 30m
   path: ./kubernetes/apps/media/immich/app
   prune: true
@@ -22,3 +23,7 @@ spec:
   targetNamespace: media
   timeout: 10m
   wait: false
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-network-addresses

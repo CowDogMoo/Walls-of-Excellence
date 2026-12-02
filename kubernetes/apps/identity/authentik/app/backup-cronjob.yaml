@@ -46,19 +46,19 @@ spec:
                   set -euo pipefail
                   export LC_ALL=C
                   BACKUP_DIR=/nfs/authentik
-                  mkdir -p "$BACKUP_DIR"
-                  STAMP=$(date -u +%Y%m%d_%H%M%S)
-                  TEMP=$(mktemp "$BACKUP_DIR/.authentik_XXXXXX.partial")
-                  trap 'rm -f "$TEMP"' EXIT
+                  mkdir -p "$$BACKUP_DIR"
+                  STAMP=$$(date -u +%Y%m%d_%H%M%S)
+                  TEMP=$$(mktemp "$$BACKUP_DIR/.authentik_XXXXXX.partial")
+                  trap 'rm -f "$$TEMP"' EXIT
                   # Custom format compresses internally: no pipeline can mask
                   # a pg_dump failure. Publish only a completed dump.
-                  pg_dump --format=custom --compress=6 --file="$TEMP"
-                  mv "$TEMP" "$BACKUP_DIR/authentik_${STAMP}.dump"
+                  pg_dump --format=custom --compress=6 --file="$$TEMP"
+                  mv "$$TEMP" "$$BACKUP_DIR/authentik_$${STAMP}.dump"
                   # UTC timestamps sort chronologically; ignore partial files.
                   shopt -s nullglob
-                  backups=("$BACKUP_DIR"/authentik_*.dump)
-                  for ((i=0; i<${#backups[@]}-14; i++)); do
-                    rm -- "${backups[i]}"
+                  backups=("$$BACKUP_DIR"/authentik_*.dump)
+                  for ((i=0; i<$${#backups[@]}-14; i++)); do
+                    rm -- "$${backups[i]}"
                   done
                   echo "backup complete"
               resources:
@@ -74,5 +74,5 @@ spec:
           volumes:
             - name: nfs-backups
               nfs:
-                server: 192.168.20.210
+                server: ${NAS_ADDRESS}
                 path: /volume1/photo/backups

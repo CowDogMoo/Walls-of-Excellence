@@ -109,7 +109,7 @@ image is pushed for arm64.
 
 The `/config` directory is mounted from NFS:
 
-- Server: `192.168.20.210`
+- Server: the NAS (`NAS_ADDRESS` in the 1Password item `cluster-network-addresses`)
 - Path: `/volume1/k8s/home-assistant`
 
 ## Deployment

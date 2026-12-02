@@ -619,6 +619,8 @@ def build_rule(model):
         "metadata:",
         "  name: rack-rules",
         "  namespace: observability",
+        "  annotations:",
+        "    kustomize.toolkit.fluxcd.io/substitute: disabled",
         "spec:",
         "  groups:",
         "    # What rack.yaml says should be on each switch port, as constant series.",

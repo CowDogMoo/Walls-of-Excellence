@@ -14,6 +14,7 @@ spec:
     - name: ingress-traefik
     # Serves the ClusterSecretStore the ExternalSecret reads from.
     - name: onepassword
+    - name: cluster-network-addresses
   interval: 1h
   path: ./kubernetes/apps/observability/ingest-auth/app
   prune: true
@@ -25,3 +26,7 @@ spec:
   targetNamespace: observability
   timeout: 5m
   wait: true
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-network-addresses

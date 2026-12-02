@@ -11,7 +11,7 @@ metadata:
 spec:
   ipAllowList:
     sourceRange:
-      - 192.168.20.0/24
+      - ${BOSS_SUBNET}
       - 10.42.0.0/16
 ---
 # One htpasswd line per producer, so a producer can be revoked on its own and

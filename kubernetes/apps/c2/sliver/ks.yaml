@@ -18,3 +18,9 @@ spec:
     name: *namespace
   targetNamespace: c2
   timeout: 10m
+  dependsOn:
+    - name: cluster-network-addresses
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-network-addresses

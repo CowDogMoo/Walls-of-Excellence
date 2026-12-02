@@ -86,7 +86,7 @@ spec:
       spec:
         # Arbitrarily selected IP address in the metallb IP ranges
         # defined in `k3s-ansible/inventory/cowdogmoo/group_vars/all.yaml`.
-        loadBalancerIP: 192.168.20.10
+        loadBalancerIP: ${TRAEFIK_LB_ADDRESS}
         externalTrafficPolicy: Local
 
     env:
@@ -138,7 +138,7 @@ spec:
       config:
         enabled: true
         type: nfs
-        server: 192.168.20.210
+        server: ${NAS_ADDRESS}
         path: /volume1/k8s/traefik
 
     metrics:

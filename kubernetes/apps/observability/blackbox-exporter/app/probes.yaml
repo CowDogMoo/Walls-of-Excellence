@@ -14,7 +14,7 @@ spec:
   targets:
     staticConfig:
       static:
-        - 192.168.20.210:2049
+        - ${NAS_ADDRESS}:2049
       labels:
         target: synology-nas
         port_role: nfs
@@ -34,7 +34,7 @@ spec:
   targets:
     staticConfig:
       static:
-        - 192.168.20.150:6443
+        - ${KUBE_API_VIP_ADDRESS}:6443
       labels:
         target: kube-api-vip
         port_role: kubernetes-api
@@ -54,7 +54,7 @@ spec:
   targets:
     staticConfig:
       static:
-        - 192.168.20.45:8080
+        - ${SIGNAL_BRIDGE_ADDRESS}:8080
       labels:
         target: signal-bridge
         port_role: alert-delivery
@@ -74,7 +74,7 @@ spec:
   targets:
     staticConfig:
       static:
-        - 192.168.20.1
+        - ${GATEWAY_ADDRESS}
       labels:
         target: lan-gateway
         probe_role: reachability

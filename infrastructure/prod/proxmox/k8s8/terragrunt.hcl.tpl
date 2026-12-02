@@ -27,10 +27,10 @@ inputs = {
   vlan_tag       = 0  # Set to VLAN tag if needed
 
   # Static IP configuration (for cloud-init template)
-  # Leave empty for DHCP
-  ip_address = "192.168.20.200"
+  # Leave empty for DHCP. Addresses are injected from 1Password via op inject
+  ip_address = "op://automation/cluster-network-addresses/K8S8_ADDRESS"
   ip_netmask = 24
-  ip_gateway = "192.168.20.1"
+  ip_gateway = "op://automation/cluster-network-addresses/GATEWAY_ADDRESS"
 
   # SSH keys (for cloud-init template)
   # Injected from 1Password via op inject

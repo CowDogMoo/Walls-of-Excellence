@@ -10,3 +10,4 @@ resources:
   - ./flux-instance/ks.yaml
   - ./flux-web/ks.yaml
   - ./addons/ks.yaml
+  - ./cluster-network-addresses/ks.yaml

@@ -17,7 +17,7 @@ spec:
     - hard
     - nconnect=4
   nfs:
-    server: 192.168.20.210
+    server: ${NAS_ADDRESS}
     path: /volume1/photo/external
   claimRef:
     namespace: media
