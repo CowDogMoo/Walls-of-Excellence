@@ -455,6 +455,7 @@ data:
           "description": "Packets per second the gateway's multicast relay script forwarded, by the protocol tag in its log lines. Relays configured without a tag show as other.",
           "type": "timeseries",
           "datasource": { "type": "loki", "uid": "loki" },
+          "interval": "1m",
           "targets": [
             {
               "expr": "sum by (relay_protocol) (rate({source=\"unifi\", device=\"UDMPRO\"} |= \"multicast-relay.py\" |= \"Relayed \" | regexp `[A-Z]+: (?:\\[(?P<relay_protocol>[^\\]]+)\\] )?Relayed ` | label_format relay_protocol=`{{ or .relay_protocol \"other\" }}` [$__auto]))",
