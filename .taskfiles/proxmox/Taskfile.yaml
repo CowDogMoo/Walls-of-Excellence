@@ -614,7 +614,7 @@ tasks:
         OP_READ_ERR=$(mktemp)
         if STORED_ADDRESS=$(HOME="$OP_HOME" op read "op://automation/cluster-network-addresses/{{.ADDRESS_FIELD}}" 2> "$OP_READ_ERR"); then
           :
-        elif grep -q "isn't a field in the" "$OP_READ_ERR"; then
+        elif grep -q -e "does not have a field" -e "isn't a field in the" "$OP_READ_ERR"; then
           STORED_ADDRESS=""
         else
           echo "Error: Could not read field {{.ADDRESS_FIELD}} of 1Password item cluster-network-addresses:"
