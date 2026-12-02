@@ -189,10 +189,11 @@ spec:
                   if contains(body, "multicast-relay.py") {
                     .event_type = "multicast_relay"
                     .program = "multicast-relay"
-                    relay, err = parse_regex(body, r'multicast-relay\.py (?P<level>[A-Z]+): \[(?P<protocol>[^\]]+)\] Relayed (?P<bytes>\d+) bytes from \S+ on (?P<in_interface>\S+) \[ttl (?P<ttl>\d+)\] to \S+ via (?P<out_interface>[^/\s]+)')
+                    # Relays configured with --relay carry no [protocol] tag.
+                    relay, err = parse_regex(body, r'multicast-relay\.py (?P<level>[A-Z]+): (?:\[(?P<protocol>[^\]]+)\] )?Relayed (?P<bytes>\d+) bytes from \S+ on (?P<in_interface>\S+) \[ttl (?P<ttl>\d+)\] to \S+ via (?P<out_interface>[^/\s]+)')
                     if err == null {
                       .relay_level = relay.level
-                      .relay_protocol = relay.protocol
+                      .relay_protocol = relay.protocol || "other"
                       .relay_bytes = to_int!(relay.bytes)
                       .relay_ttl = to_int!(relay.ttl)
                       .relay_in_interface = relay.in_interface
