@@ -48,7 +48,7 @@ data:
             "minVizHeight": 16,
             "minVizWidth": 8,
             "orientation": "horizontal",
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "showUnfilled": true
           },
           "gridPos": { "h": 14, "w": 12, "x": 0, "y": 3 }

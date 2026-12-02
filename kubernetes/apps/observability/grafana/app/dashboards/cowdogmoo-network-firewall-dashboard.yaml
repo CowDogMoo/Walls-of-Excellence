@@ -57,7 +57,7 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "sum(rate({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json dpt=\"dpt\" | dpt=~\"5353|1900|10001\" [5m])) * 60 or vector(0)",
+              "expr": "sum(rate({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` | json dpt=\"dpt\" | dpt=~\"^(5353|1900|10001)$\" [5m])) * 60 or vector(0)",
               "legendFormat": "Discovery Ports Blocked/min",
               "refId": "A"
             }
@@ -204,13 +204,13 @@ data:
           ],
           "fieldConfig": {
             "defaults": {
-              "displayName": "${__field.labels.src_alias} (${__field.labels.src})",
               "mappings": [],
               "unit": "short"
             },
             "overrides": []
           },
           "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "pieType": "donut",
             "displayLabels": ["name", "percent"],
             "legendDisplayMode": "table",
@@ -244,6 +244,7 @@ data:
             "overrides": []
           },
           "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "pieType": "donut",
             "displayLabels": ["name", "percent"],
             "legendDisplayMode": "table",
@@ -277,6 +278,7 @@ data:
             "overrides": []
           },
           "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "pieType": "donut",
             "displayLabels": ["name", "percent"],
             "legendDisplayMode": "table",
@@ -318,6 +320,7 @@ data:
             "overrides": []
           },
           "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": true },
             "orientation": "horizontal",
             "displayMode": "gradient",
             "showUnfilled": true,
