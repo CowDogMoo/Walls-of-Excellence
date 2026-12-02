@@ -18,7 +18,7 @@ spec:
             severity: warning
           annotations:
             summary: "No UniFi syslog is arriving"
-            description: "vector-syslog has received nothing on UDP 514 for 30 minutes. The gateway sends to a fixed address, so check that the vector-syslog Service still holds 192.168.20.14 and that remote syslog is enabled on the gateway."
+            description: "vector-syslog has received nothing on UDP 514 for 30 minutes. The gateway sends to a fixed address, so check that the vector-syslog Service still holds ${VECTOR_SYSLOG_LB_ADDRESS} and that remote syslog is enabled on the gateway."
         - alert: UnifiSyslogNotStored
           expr: |
             sum(rate(vector_component_sent_events_total{component_id="to_loki"}[15m])) == 0

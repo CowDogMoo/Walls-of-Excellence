@@ -42,19 +42,19 @@ spec:
               - sh
               - -c
               - |
-                echo "$(date): Installing hass-oidc-auth ${OIDC_VERSION}"
+                echo "$$(date): Installing hass-oidc-auth $${OIDC_VERSION}"
 
                 # The release zip ships the built static assets (style.css); the git
                 # tree does not, so install from the release artifact, never a clone.
                 cd /tmp
-                wget -q "https://github.com/christiaangoossens/hass-oidc-auth/releases/download/${OIDC_VERSION}/hass-oidc-auth.zip"
+                wget -q "https://github.com/christiaangoossens/hass-oidc-auth/releases/download/$${OIDC_VERSION}/hass-oidc-auth.zip"
 
                 mkdir -p /config/custom_components
                 rm -rf /config/custom_components/auth_oidc
                 mkdir -p /config/custom_components/auth_oidc
                 unzip -q hass-oidc-auth.zip -d /config/custom_components/auth_oidc
 
-                echo "$(date): OIDC component ${OIDC_VERSION} installed successfully"
+                echo "$$(date): OIDC component $${OIDC_VERSION} installed successfully"
                 ls -la /config/custom_components/auth_oidc/
           # Installs the pinned throwingshade build into /config/ts, which the
           # ts sidecars, HA shell_commands, and the troy-backup CronJob run.
@@ -91,38 +91,38 @@ spec:
               - |
                 DEST=/config/ts
                 BACKUP=/config/ts.bak
-                log() { echo "$(date): install-ts: $*"; }
-                keep() { log "WARNING: $*; keeping the existing ${DEST}"; exit 0; }
+                log() { echo "$$(date): install-ts: $$*"; }
+                keep() { log "WARNING: $$*; keeping the existing $${DEST}"; exit 0; }
 
-                log "image ships $(/ts --version 2>&1 | head -n 1)"
-                if [ -x "$DEST" ] && cmp -s /ts "$DEST"; then
-                  log "${DEST} already matches the image"
+                log "image ships $$(/ts --version 2>&1 | head -n 1)"
+                if [ -x "$$DEST" ] && cmp -s /ts "$$DEST"; then
+                  log "$${DEST} already matches the image"
                   exit 0
                 fi
 
                 # Stage next to the target so the final mv is an atomic rename.
-                TMP=$(mktemp /config/.ts.new.XXXXXX) || keep "cannot create a temp file in /config"
-                if ! cp /ts "$TMP" || ! chmod 0755 "$TMP"; then
-                  rm -f "$TMP"
-                  keep "copy to ${TMP} failed"
+                TMP=$$(mktemp /config/.ts.new.XXXXXX) || keep "cannot create a temp file in /config"
+                if ! cp /ts "$$TMP" || ! chmod 0755 "$$TMP"; then
+                  rm -f "$$TMP"
+                  keep "copy to $${TMP} failed"
                 fi
-                if ! VERSION=$("$TMP" --version 2>&1); then
-                  rm -f "$TMP"
-                  keep "staged binary failed --version: ${VERSION}"
+                if ! VERSION=$$("$$TMP" --version 2>&1); then
+                  rm -f "$$TMP"
+                  keep "staged binary failed --version: $${VERSION}"
                 fi
 
-                if [ -e "$DEST" ]; then
-                  if ! cp "$DEST" "$BACKUP" || ! chmod 0755 "$BACKUP"; then
-                    rm -f "$TMP"
-                    keep "could not back up ${DEST} to ${BACKUP}"
+                if [ -e "$$DEST" ]; then
+                  if ! cp "$$DEST" "$$BACKUP" || ! chmod 0755 "$$BACKUP"; then
+                    rm -f "$$TMP"
+                    keep "could not back up $${DEST} to $${BACKUP}"
                   fi
-                  log "backed up previous ${DEST} to ${BACKUP}"
+                  log "backed up previous $${DEST} to $${BACKUP}"
                 fi
-                if ! mv -f "$TMP" "$DEST"; then
-                  rm -f "$TMP"
-                  keep "rename into ${DEST} failed"
+                if ! mv -f "$$TMP" "$$DEST"; then
+                  rm -f "$$TMP"
+                  keep "rename into $${DEST} failed"
                 fi
-                log "installed ${DEST}: $(echo "$VERSION" | head -n 1)"
+                log "installed $${DEST}: $$(echo "$$VERSION" | head -n 1)"
           setup-ts:
             dependsOn: install-ts
             image:
@@ -136,7 +136,7 @@ spec:
                 chmod 777 /config/.config/ts || true
 
                 if [ -x /config/ts ] && [ ! -f /config/.config/ts/config.yaml ]; then
-                  echo "$(date): Initial config creation"
+                  echo "$$(date): Initial config creation"
                   HOME=/config /config/ts room list
                   chmod 666 /config/.config/ts/config.yaml || true
                 fi
@@ -148,26 +148,26 @@ spec:
               - sh
               - -c
               - |
-                echo "$(date): Setting up OIDC configuration"
+                echo "$$(date): Setting up OIDC configuration"
 
                 # Add or update Authentik client secret in secrets.yaml
                 if [ -f /config/secrets.yaml ]; then
                   # Check if the key already exists
                   if grep -q "^authentik_client_secret:" /config/secrets.yaml; then
-                    echo "$(date): Authentik client secret already configured"
+                    echo "$$(date): Authentik client secret already configured"
                   else
                     echo "" >> /config/secrets.yaml
                     echo "# Authentik OIDC Client Secret" >> /config/secrets.yaml
-                    echo "authentik_client_secret: \"${AUTHENTIK_CLIENT_SECRET}\"" >> /config/secrets.yaml
-                    echo "$(date): Added Authentik client secret to existing secrets.yaml"
+                    echo "authentik_client_secret: \"$${AUTHENTIK_CLIENT_SECRET}\"" >> /config/secrets.yaml
+                    echo "$$(date): Added Authentik client secret to existing secrets.yaml"
                   fi
                 else
                   # Create new secrets.yaml
                   cat > /config/secrets.yaml << EOF
                 # Authentik OIDC Client Secret
-                authentik_client_secret: "${AUTHENTIK_CLIENT_SECRET}"
+                authentik_client_secret: "$${AUTHENTIK_CLIENT_SECRET}"
                 EOF
-                  echo "$(date): Created secrets.yaml with Authentik client secret"
+                  echo "$$(date): Created secrets.yaml with Authentik client secret"
                 fi
             env:
               - name: AUTHENTIK_CLIENT_SECRET
@@ -236,97 +236,97 @@ spec:
                 # Install required tools
                 apk add --no-cache curl jq openssl bash
 
-                echo "$(date): Starting GitHub App git-pull loop"
+                echo "$$(date): Starting GitHub App git-pull loop"
 
                 # Function to generate GitHub App token
                 get_github_token() {
-                  NOW=$(date +%s)
-                  IAT=$((NOW - 60))
-                  EXP=$((NOW + 600))
+                  NOW=$$(date +%s)
+                  IAT=$$((NOW - 60))
+                  EXP=$$((NOW + 600))
 
                   HEADER='{"alg":"RS256","typ":"JWT"}'
-                  PAYLOAD="{\"iat\":${IAT},\"exp\":${EXP},\"iss\":\"${GITHUB_APP_ID}\"}"
+                  PAYLOAD="{\"iat\":$${IAT},\"exp\":$${EXP},\"iss\":\"$${GITHUB_APP_ID}\"}"
 
-                  HEADER_B64=$(echo -n "$HEADER" | base64 | tr -d '=' | tr '/+' '_-' | tr -d '\n')
-                  PAYLOAD_B64=$(echo -n "$PAYLOAD" | base64 | tr -d '=' | tr '/+' '_-' | tr -d '\n')
+                  HEADER_B64=$$(echo -n "$$HEADER" | base64 | tr -d '=' | tr '/+' '_-' | tr -d '\n')
+                  PAYLOAD_B64=$$(echo -n "$$PAYLOAD" | base64 | tr -d '=' | tr '/+' '_-' | tr -d '\n')
 
-                  SIGNATURE=$(echo -n "${HEADER_B64}.${PAYLOAD_B64}" | \
-                    openssl dgst -sha256 -sign <(echo "$GITHUB_APP_PRIVATE_KEY") | \
+                  SIGNATURE=$$(echo -n "$${HEADER_B64}.$${PAYLOAD_B64}" | \
+                    openssl dgst -sha256 -sign <(echo "$$GITHUB_APP_PRIVATE_KEY") | \
                     base64 | tr -d '=' | tr '/+' '_-' | tr -d '\n')
 
-                  JWT="${HEADER_B64}.${PAYLOAD_B64}.${SIGNATURE}"
+                  JWT="$${HEADER_B64}.$${PAYLOAD_B64}.$${SIGNATURE}"
 
-                  TOKEN=$(curl -s -X POST \
-                    -H "Authorization: Bearer ${JWT}" \
+                  TOKEN=$$(curl -s -X POST \
+                    -H "Authorization: Bearer $${JWT}" \
                     -H "Accept: application/vnd.github.v3+json" \
-                    "https://api.github.com/app/installations/${GITHUB_APP_INSTALLATION_ID}/access_tokens" | \
+                    "https://api.github.com/app/installations/$${GITHUB_APP_INSTALLATION_ID}/access_tokens" | \
                     jq -r '.token')
 
-                  echo "$TOKEN"
+                  echo "$$TOKEN"
                 }
 
                 # Function to reload Home Assistant integrations after config changes
                 reload_home_assistant() {
-                  echo "$(date): Reloading Home Assistant integrations..."
+                  echo "$$(date): Reloading Home Assistant integrations..."
                   HA_URL="http://localhost:8123"
 
                   # Wait for HA to be ready
-                  for i in $(seq 1 5); do
-                    if curl -s -f "${HA_URL}/api/" -H "Authorization: Bearer ${HA_TOKEN}" > /dev/null 2>&1; then
+                  for i in $$(seq 1 5); do
+                    if curl -s -f "$${HA_URL}/api/" -H "Authorization: Bearer $${HA_TOKEN}" > /dev/null 2>&1; then
                       break
                     fi
-                    echo "$(date): Waiting for Home Assistant to be ready..."
+                    echo "$$(date): Waiting for Home Assistant to be ready..."
                     sleep 5
                   done
 
                   # Reload core config (covers most YAML changes)
-                  curl -s -X POST "${HA_URL}/api/services/homeassistant/reload_core_config" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/homeassistant/reload_core_config" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" && \
-                    echo "$(date): Reloaded core config"
+                    echo "$$(date): Reloaded core config"
 
                   # Reload automations
-                  curl -s -X POST "${HA_URL}/api/services/automation/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/automation/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" && \
-                    echo "$(date): Reloaded automations"
+                    echo "$$(date): Reloaded automations"
 
                   # Reload scripts
-                  curl -s -X POST "${HA_URL}/api/services/script/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/script/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" && \
-                    echo "$(date): Reloaded scripts"
+                    echo "$$(date): Reloaded scripts"
 
                   # Reload scenes
-                  curl -s -X POST "${HA_URL}/api/services/scene/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/scene/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" && \
-                    echo "$(date): Reloaded scenes"
+                    echo "$$(date): Reloaded scenes"
 
                   # Reload template entities
-                  curl -s -X POST "${HA_URL}/api/services/template/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/template/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" && \
-                    echo "$(date): Reloaded templates"
+                    echo "$$(date): Reloaded templates"
 
                   # Reload input_* helpers
-                  curl -s -X POST "${HA_URL}/api/services/input_boolean/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/input_boolean/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" 2>/dev/null
-                  curl -s -X POST "${HA_URL}/api/services/input_datetime/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/input_datetime/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" 2>/dev/null
-                  curl -s -X POST "${HA_URL}/api/services/input_number/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/input_number/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" 2>/dev/null
-                  curl -s -X POST "${HA_URL}/api/services/input_select/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/input_select/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" 2>/dev/null
-                  curl -s -X POST "${HA_URL}/api/services/input_text/reload" \
-                    -H "Authorization: Bearer ${HA_TOKEN}" \
+                  curl -s -X POST "$${HA_URL}/api/services/input_text/reload" \
+                    -H "Authorization: Bearer $${HA_TOKEN}" \
                     -H "Content-Type: application/json" 2>/dev/null
 
-                  echo "$(date): Home Assistant reload complete"
+                  echo "$$(date): Home Assistant reload complete"
                 }
 
                 cd /config
@@ -340,41 +340,41 @@ spec:
                 git remote set-url origin https://github.com/CowDogMoo/homeassistant.git
 
                 # Ensure we're on the correct branch
-                echo "$(date): Configured to sync branch: ${GIT_SYNC_BRANCH}"
+                echo "$$(date): Configured to sync branch: $${GIT_SYNC_BRANCH}"
 
                 while true; do
-                  echo "$(date): Fetching latest changes from repository"
+                  echo "$$(date): Fetching latest changes from repository"
 
                   # Checkout the configured branch if not already on it
-                  CURRENT_BRANCH=$(git branch --show-current)
-                  if [ "$CURRENT_BRANCH" != "$GIT_SYNC_BRANCH" ]; then
-                    echo "$(date): Switching from ${CURRENT_BRANCH} to ${GIT_SYNC_BRANCH}"
-                    git checkout ${GIT_SYNC_BRANCH} || echo "$(date): Failed to checkout ${GIT_SYNC_BRANCH}"
+                  CURRENT_BRANCH=$$(git branch --show-current)
+                  if [ "$$CURRENT_BRANCH" != "$$GIT_SYNC_BRANCH" ]; then
+                    echo "$$(date): Switching from $${CURRENT_BRANCH} to $${GIT_SYNC_BRANCH}"
+                    git checkout $${GIT_SYNC_BRANCH} || echo "$$(date): Failed to checkout $${GIT_SYNC_BRANCH}"
                   fi
 
                   # Get current HEAD before pull
-                  OLD_HEAD=$(git rev-parse HEAD 2>/dev/null || echo "none")
+                  OLD_HEAD=$$(git rev-parse HEAD 2>/dev/null || echo "none")
 
                   # Get fresh GitHub App token
-                  TOKEN=$(get_github_token)
+                  TOKEN=$$(get_github_token)
 
-                  if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then
-                    echo "$(date): Failed to get GitHub App token, skipping this sync"
+                  if [ -z "$$TOKEN" ] || [ "$$TOKEN" = "null" ]; then
+                    echo "$$(date): Failed to get GitHub App token, skipping this sync"
                   else
                     # Configure git credential helper with token
-                    git config credential.helper '!f() { echo "username=x-access-token"; echo "password='$TOKEN'"; }; f'
+                    git config credential.helper '!f() { echo "username=x-access-token"; echo "password='$$TOKEN'"; }; f'
 
                     # Pull latest changes from configured branch
-                    if git pull origin ${GIT_SYNC_BRANCH}; then
-                      NEW_HEAD=$(git rev-parse HEAD)
-                      if [ "$OLD_HEAD" != "$NEW_HEAD" ]; then
-                        echo "$(date): Changes detected (${OLD_HEAD:0:7} -> ${NEW_HEAD:0:7}), reloading Home Assistant"
+                    if git pull origin $${GIT_SYNC_BRANCH}; then
+                      NEW_HEAD=$$(git rev-parse HEAD)
+                      if [ "$$OLD_HEAD" != "$$NEW_HEAD" ]; then
+                        echo "$$(date): Changes detected ($${OLD_HEAD:0:7} -> $${NEW_HEAD:0:7}), reloading Home Assistant"
                         reload_home_assistant
                       else
-                        echo "$(date): No changes from ${GIT_SYNC_BRANCH}"
+                        echo "$$(date): No changes from $${GIT_SYNC_BRANCH}"
                       fi
                     else
-                      echo "$(date): Failed to pull changes from ${GIT_SYNC_BRANCH}, will retry next cycle"
+                      echo "$$(date): Failed to pull changes from $${GIT_SYNC_BRANCH}, will retry next cycle"
                     fi
 
                     # Clear credential helper
@@ -427,46 +427,46 @@ spec:
               - sh
               - -c
               - |
-                echo "$(date): Starting throwingshade config monitor"
-                echo "$(date): Monitoring /config/.config/ts/config.yaml"
+                echo "$$(date): Starting throwingshade config monitor"
+                echo "$$(date): Monitoring /config/.config/ts/config.yaml"
                 CFG=/config/.config/ts/config.yaml
 
                 # Monitor loop
                 while true; do
                   # Check if ts binary exists
                   if [ ! -x /config/ts ]; then
-                    echo "$(date): Waiting for /config/ts binary..."
+                    echo "$$(date): Waiting for /config/ts binary..."
                     sleep 60
                     continue
                   fi
 
                   # If config.yaml is a broken/looped symlink, remove it
-                  if [ -L "$CFG" ] && ! readlink -f "$CFG" >/dev/null 2>&1; then
-                    echo "$(date): Detected broken symlink at $CFG; fixing..."
-                    rm -f "$CFG"
+                  if [ -L "$$CFG" ] && ! readlink -f "$$CFG" >/dev/null 2>&1; then
+                    echo "$$(date): Detected broken symlink at $$CFG; fixing..."
+                    rm -f "$$CFG"
                   fi
 
                   # Run ts; capture output and exit code
-                  OUTPUT=$(/config/ts room list 2>&1); STATUS=$?
-                  if echo "$OUTPUT" | grep -qi "Failed to load configuration" || { [ "$STATUS" -ne 0 ] && [ ! -f "$CFG" ]; }; then
-                    echo "$(date): Config corruption detected!"
-                    echo "$(date): Error output: $OUTPUT"
+                  OUTPUT=$$(/config/ts room list 2>&1); STATUS=$$?
+                  if echo "$$OUTPUT" | grep -qi "Failed to load configuration" || { [ "$$STATUS" -ne 0 ] && [ ! -f "$$CFG" ]; }; then
+                    echo "$$(date): Config corruption detected!"
+                    echo "$$(date): Error output: $$OUTPUT"
 
-                    echo "$(date): Removing corrupted config..."
-                    rm -f "$CFG"
+                    echo "$$(date): Removing corrupted config..."
+                    rm -f "$$CFG"
 
                     # Regenerate config
-                    echo "$(date): Regenerating config..."
+                    echo "$$(date): Regenerating config..."
                     if /config/ts room list; then
                       chmod 666 /config/.config/ts/config.yaml || true
-                      echo "$(date): Config regenerated successfully"
+                      echo "$$(date): Config regenerated successfully"
                     else
-                      echo "$(date): Regen failed; will retry in 60s"
+                      echo "$$(date): Regen failed; will retry in 60s"
                     fi
                   else
                     # Only log periodically to avoid spam
-                    if [ $(($(date +%s) % 300)) -lt 60 ]; then
-                      echo "$(date): Config is valid"
+                    if [ $$(($$(date +%s) % 300)) -lt 60 ]; then
+                      echo "$$(date): Config is valid"
                     fi
                   fi
 
@@ -491,40 +491,40 @@ spec:
               - |
                 set -e
 
-                echo "$(date): Starting throwingshade MQTT monitor container"
+                echo "$$(date): Starting throwingshade MQTT monitor container"
 
                 # Wait for ts binary and config to be ready
                 while [ ! -x /config/ts ] || [ ! -f /config/.config/ts/config.yaml ]; do
-                  echo "$(date): Waiting for ts binary and config..."
+                  echo "$$(date): Waiting for ts binary and config..."
                   sleep 10
                 done
 
-                echo "$(date): ts binary and config ready, waiting for secrets.yaml..."
+                echo "$$(date): ts binary and config ready, waiting for secrets.yaml..."
 
                 # Wait for secrets.yaml to exist
                 while [ ! -f /config/secrets.yaml ]; do
-                  echo "$(date): Waiting for /config/secrets.yaml..."
+                  echo "$$(date): Waiting for /config/secrets.yaml..."
                   sleep 10
                 done
 
-                echo "$(date): Extracting MQTT credentials from secrets.yaml"
+                echo "$$(date): Extracting MQTT credentials from secrets.yaml"
 
                 # Extract credentials from secrets.yaml
-                MQTT_USER=$(grep 'mqtt.username:' /config/secrets.yaml | awk '{print $2}')
-                MQTT_PASS=$(grep 'mqtt.password:' /config/secrets.yaml | awk '{print $2}')
+                MQTT_USER=$$(grep 'mqtt.username:' /config/secrets.yaml | awk '{print $$2}')
+                MQTT_PASS=$$(grep 'mqtt.password:' /config/secrets.yaml | awk '{print $$2}')
 
-                if [ -z "$MQTT_USER" ] || [ -z "$MQTT_PASS" ]; then
-                  echo "$(date): ERROR: Could not extract MQTT credentials from secrets.yaml"
+                if [ -z "$$MQTT_USER" ] || [ -z "$$MQTT_PASS" ]; then
+                  echo "$$(date): ERROR: Could not extract MQTT credentials from secrets.yaml"
                   exit 1
                 fi
 
-                echo "$(date): Starting ts monitor with MQTT broker at mosquitto.home-automation.svc.cluster.local:1883"
+                echo "$$(date): Starting ts monitor with MQTT broker at mosquitto.home-automation.svc.cluster.local:1883"
 
                 # Run the monitor (this blocks, so it runs as the main process)
                 exec /config/ts monitor \
                   --mqtt-broker tcp://mosquitto.home-automation.svc.cluster.local:1883 \
-                  --mqtt-username "$MQTT_USER" \
-                  --mqtt-password "$MQTT_PASS" \
+                  --mqtt-username "$$MQTT_USER" \
+                  --mqtt-password "$$MQTT_PASS" \
                   --shade-interval 30s \
                   --button-interval 1s \
                   --publish-discovery
@@ -604,7 +604,7 @@ spec:
       config:
         enabled: true
         type: nfs
-        server: 192.168.20.210
+        server: ${NAS_ADDRESS}
         path: /volume1/k8s/home-assistant
       logs:
         type: emptyDir

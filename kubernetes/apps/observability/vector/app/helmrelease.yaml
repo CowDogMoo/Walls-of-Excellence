@@ -28,7 +28,7 @@ spec:
     role: Stateless-Aggregator
     service:
       type: LoadBalancer
-      loadBalancerIP: 192.168.20.14
+      loadBalancerIP: ${VECTOR_SYSLOG_LB_ADDRESS}
       ports:
         - name: syslog-udp
           port: 514

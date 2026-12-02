@@ -13,7 +13,8 @@ task proxmox:apply NODE=k8s8
 
 Edit `terragrunt.hcl.tpl` to modify:
 
-- IP address: `192.168.20.200`
+- IP address: `K8S8_ADDRESS` in the 1Password item `cluster-network-addresses`,
+  injected by `op inject` like the SSH key
 - Resources: 4 cores, 8GB RAM, 100G disk
 - Template: `ubuntu-2204-cloudinit-template`
 

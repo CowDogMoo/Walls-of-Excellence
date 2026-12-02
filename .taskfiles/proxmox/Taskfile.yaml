@@ -566,7 +566,7 @@ tasks:
       6. Show outputs
       7. Remind about Ansible provisioning
 
-      Usage: task proxmox:create NODE=k8s9 IP=192.168.20.201
+      Usage: task proxmox:create NODE=k8s9 IP=<node-address>
 
       After this completes, you must:
       - Add node to k3s-ansible/inventory/cowdogmoo/hosts.ini
@@ -584,7 +584,7 @@ tasks:
       - |
         if [ -z "{{.NODE}}" ] || [ -z "{{.IP}}" ]; then
           echo "Error: NODE and IP variables required"
-          echo "Usage: task proxmox:create NODE=k8s9 IP=192.168.20.201"
+          echo "Usage: task proxmox:create NODE=k8s9 IP=<node-address>"
           exit 1
         fi
 
@@ -619,7 +619,6 @@ tasks:
 
         # Update README
         sed -i '' 's/{{.SOURCE}}/{{.NODE}}/g' README.md
-        sed -i '' 's/192.168.20.200/{{.IP}}/g' README.md
 
         # Step 3: Check resources
         echo "Step 3/7: Checking available resources on Proxmox..."

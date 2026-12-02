@@ -8,7 +8,7 @@ automated secret injection from 1Password.
 
 ```bash
 # Create a new K8s node (complete workflow)
-task proxmox:create NODE=k8s9 IP=192.168.20.201
+task proxmox:create NODE=k8s9 IP=<node-address>
 ```
 
 ## Setup
@@ -66,7 +66,7 @@ qm template $VM_ID
 ### Create a Node
 
 ```bash
-task proxmox:create NODE=k8s9 IP=192.168.20.201
+task proxmox:create NODE=k8s9 IP=<node-address>
 ```
 
 ### Common Tasks

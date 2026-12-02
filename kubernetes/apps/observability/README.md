@@ -61,9 +61,10 @@ panel).
 Two streams hold what the gateway knows about clients and traffic.
 
 `{source="unifi"}` is the gateway's syslog. It arrives at `vector-syslog` on
-192.168.20.14 (UDP 514). The gateway is configured with that address, so the
-Service pins it, and `UnifiSyslogSilent` fires when nothing has arrived for 30
-minutes. Structured events have `event_type!="raw_syslog"`, and every key the
+UDP 514 at a fixed address (`VECTOR_SYSLOG_LB_ADDRESS` in the 1Password item
+`cluster-network-addresses`). The gateway is configured with that address, so
+the Service pins it, and `UnifiSyslogSilent` fires when nothing has arrived for
+30 minutes. Structured events have `event_type!="raw_syslog"`, and every key the
 gateway sends becomes a JSON field: `client_mac`, `client_alias`,
 `connected_to_device_name` and `wifi_rssi` on Wi-Fi events, and
 `src_client_mac`, `dst`, `dpt`, `proto` and `policy_name` on firewall blocks.
@@ -80,7 +81,7 @@ itself keeps only a few hours of flows, so this stream is the history.
 Which devices talked to a speaker, and on which port:
 
 ```logql
-{job="unifi-events", kind="flow"} | json | dst_ip="192.168.30.104"
+{job="unifi-events", kind="flow"} | json | dst_ip="<speaker-address>"
   | line_format "{{.src_name}} {{.src_mac}} -> :{{.dst_port}} x{{.count}} ({{.policy}})"
 ```
 

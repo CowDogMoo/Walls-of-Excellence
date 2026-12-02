@@ -7,6 +7,7 @@ metadata:
   labels:
     grafana_dashboard: "1"
   annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
     grafana_folder: "Home Automation"
     dashboard-version: "1.0.0"
     last-modified: "2026-01-10"

@@ -36,14 +36,14 @@ spec:
                 - |
                   set -eu
                   BACKUP_DIR=/nfs/mealie
-                  mkdir -p "$BACKUP_DIR"
-                  STAMP=$(date +%Y%m%d_%H%M%S)
+                  mkdir -p "$$BACKUP_DIR"
+                  STAMP=$$(date +%Y%m%d_%H%M%S)
                   FOUND=0
                   for db in /app/data/*.db; do
-                    [ -e "$db" ] || continue
+                    [ -e "$$db" ] || continue
                     FOUND=1
-                    dest="$BACKUP_DIR/$(basename "$db" .db)_${STAMP}.db"
-                    python3 - "$db" "$dest" <<'PY'
+                    dest="$$BACKUP_DIR/$$(basename "$$db" .db)_$${STAMP}.db"
+                    python3 - "$$db" "$$dest" <<'PY'
                   import sqlite3
                   import sys
 
@@ -59,22 +59,22 @@ spec:
                   print(f"backup verified: {sys.argv[2]}")
                   PY
                   done
-                  if [ "$FOUND" -eq 0 ]; then
+                  if [ "$$FOUND" -eq 0 ]; then
                     echo "ERROR: no sqlite database found under /app/data"
                     exit 1
                   fi
                   # The database alone cannot rebuild a working instance: recipe
                   # images live on disk, and .secret / .session_secret sign the
                   # issued API tokens, including the per-account planner tokens.
-                  assets="$BACKUP_DIR/assets_${STAMP}.tar.gz"
-                  tar -czf "$assets" -C /app/data \
+                  assets="$$BACKUP_DIR/assets_$${STAMP}.tar.gz"
+                  tar -czf "$$assets" -C /app/data \
                     --exclude='./backups' \
                     --exclude='*.db' \
                     --exclude='*.log' \
                     .
-                  tar -tzf "$assets" >/dev/null
-                  echo "assets verified: $assets"
-                  find "$BACKUP_DIR" \
+                  tar -tzf "$$assets" >/dev/null
+                  echo "assets verified: $$assets"
+                  find "$$BACKUP_DIR" \
                     \( -name '*.db' -o -name 'assets_*.tar.gz' \) \
                     -type f -mtime +14 -delete
                   echo "backup complete"
@@ -99,5 +99,5 @@ spec:
                 # The photo share's backups dir is the one path the existing
                 # HyperBackup "Photos to B2" task actually replicates offsite;
                 # immich's database dumps land in the same tree.
-                server: 192.168.20.210
+                server: ${NAS_ADDRESS}
                 path: /volume1/photo/backups

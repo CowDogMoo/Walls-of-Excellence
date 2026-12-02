@@ -123,11 +123,13 @@ spec:
             target:
               kind: Deployment
               name: (helm-controller|kustomize-controller)
-          - # Cancel health checks on new Kustomizations revisions
+          - # Cancel health checks on new Kustomizations revisions, and fail a
+            # Kustomization whose manifests use a post-build ${VARIABLE} that has
+            # no value instead of silently substituting an empty string
             patch: |-
               - op: add
                 path: /spec/template/spec/containers/0/args/-
-                value: --feature-gates=CancelHealthCheckOnNewRevision=true
+                value: --feature-gates=CancelHealthCheckOnNewRevision=true,StrictPostBuildSubstitutions=true
             target:
               kind: Deployment
               name: kustomize-controller

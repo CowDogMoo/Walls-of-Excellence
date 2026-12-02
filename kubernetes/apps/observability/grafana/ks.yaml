@@ -12,6 +12,7 @@ spec:
       app.kubernetes.io/name: *app
   dependsOn:
     - name: kube-prometheus-stack
+    - name: cluster-network-addresses
   path: ./kubernetes/apps/observability/grafana/app
   prune: true
   sourceRef:
@@ -21,3 +22,7 @@ spec:
   interval: 1h
   retryInterval: 2m
   timeout: 15m
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-network-addresses

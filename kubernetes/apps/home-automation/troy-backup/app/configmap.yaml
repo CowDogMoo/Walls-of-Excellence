@@ -12,7 +12,7 @@ data:
       level: info
 
     troy:
-      ip: 192.168.10.247
+      ip: ${TROY_ADDRESS}
       scheme: http
       success: 200 OK
 

@@ -3,6 +3,8 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: mealie-mealplan-rules
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
   namespace: home-automation
 spec:
   # Mealie's random meal picker ignores when a recipe was last made, so with no

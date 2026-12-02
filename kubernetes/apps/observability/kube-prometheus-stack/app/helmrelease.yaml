@@ -74,9 +74,9 @@ spec:
     kubeControllerManager:
       enabled: false # Disabled: not critical for homelab, metrics not exposed
       endpoints: &cp
-        - 192.168.20.170
-        - 192.168.20.239
-        - 192.168.20.122
+        - ${CONTROL_PLANE_1_ADDRESS}
+        - ${CONTROL_PLANE_2_ADDRESS}
+        - ${CONTROL_PLANE_3_ADDRESS}
 
     kubeEtcd:
       enabled: false # Disabled: not critical for homelab, metrics not exposed
