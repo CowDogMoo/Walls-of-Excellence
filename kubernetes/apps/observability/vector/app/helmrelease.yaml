@@ -166,48 +166,12 @@ spec:
                   abort
                 }
               } else {
-                # "<30>Dec  2 11:20:38 UDMPRO UDMPRO python3[4059]: ..."
-                # The gateway's own syslog-ng prefixes every program name with
-                # the hostname, so the host appears twice. Firewall rule logs
-                # from ulogd carry no program at all.
-                gateway, err = parse_regex(raw, r'^<(?P<pri>\d+)>(?:[A-Z][a-z]{2} +\d+ [\d:]+ )?(?P<hostname>\S+) (?P<tag>\S+) (?:(?P<program>[A-Za-z_(/][^\s\[\]:]*)(?:\[\d+\])?: )?(?P<body>.*)$')
-                if err == null && gateway.tag == gateway.hostname {
-                  priority = to_int!(gateway.pri)
-                  .syslog_hostname = gateway.hostname
-                  .unifi_host = gateway.hostname
-                  .syslog_facility = to_syslog_facility!(to_int(priority / 8))
-                  .syslog_severity = to_syslog_level!(mod(priority, 8))
-                  if gateway.program != null {
-                    .program = gateway.program
-                  }
-
-                  # multicast-relay.py runs as a systemd service, so its lines
-                  # arrive as python3: "... multicast-relay.py INFO: [SSDP]
-                  # Relayed 337 bytes from <addr> on <if> [ttl 255] to <addr>
-                  # via <if>/<addr>".
-                  body = string!(gateway.body)
-                  if contains(body, "multicast-relay.py") {
-                    .event_type = "multicast_relay"
-                    .program = "multicast-relay"
-                    # Relays configured with --relay carry no [protocol] tag.
-                    relay, err = parse_regex(body, r'multicast-relay\.py (?P<level>[A-Z]+): (?:\[(?P<protocol>[^\]]+)\] )?Relayed (?P<bytes>\d+) bytes from \S+ on (?P<in_interface>\S+) \[ttl (?P<ttl>\d+)\] to \S+ via (?P<out_interface>[^/\s]+)')
-                    if err == null {
-                      .relay_level = relay.level
-                      .relay_protocol = relay.protocol || "other"
-                      .relay_bytes = to_int!(relay.bytes)
-                      .relay_ttl = to_int!(relay.ttl)
-                      .relay_in_interface = relay.in_interface
-                      .relay_out_interface = relay.out_interface
-                    }
-                  }
-                } else {
-                  parsed, err = parse_syslog(raw)
-                  if err == null {
-                    .syslog_hostname = parsed.hostname
-                    .syslog_facility = parsed.facility
-                    .syslog_severity = parsed.severity
-                    .unifi_host = string(parsed.hostname) ?? "unknown"
-                  }
+                parsed, err = parse_syslog(raw)
+                if err == null {
+                  .syslog_hostname = parsed.hostname
+                  .syslog_facility = parsed.facility
+                  .syslog_severity = parsed.severity
+                  .unifi_host = string(parsed.hostname) ?? "unknown"
                 }
               }
             }

@@ -194,7 +194,7 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "sum(rate({source=\"unifi\", device=\"UDMPRO\"} |= \"multicast-relay.py\" |= \"[SSDP] Relayed \" [5m])) * 60",
+              "expr": "sum(rate({source=\"unifi\", device=\"UDMPRO\"} |= \"multicast-relay.py\" |= \"[SSDP] Relayed \" [5m])) * 60 or vector(0)",
               "legendFormat": "SSDP relays/min",
               "refId": "A"
             }
@@ -213,10 +213,9 @@ data:
               "decimals": 1,
               "mappings": [
                 {
-                  "type": "special",
+                  "type": "value",
                   "options": {
-                    "match": "null",
-                    "result": { "text": "No Activity", "color": "red" }
+                    "0": { "text": "No Activity", "color": "red" }
                   }
                 }
               ]

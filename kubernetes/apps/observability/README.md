@@ -64,17 +64,22 @@ Two streams hold what the gateway knows about clients and traffic.
 UDP 514 at a fixed address (`VECTOR_SYSLOG_LB_ADDRESS` in the 1Password item
 `cluster-network-addresses`). The gateway is configured with that address, so
 the Service pins it, and `UnifiSyslogSilent` fires when nothing has arrived for
-30 minutes. Structured events have an `event_type` other than `raw_syslog` and
-`multicast_relay`, and every key the gateway sends becomes a JSON field:
-`client_mac`, `client_alias`, `connected_to_device_name` and `wifi_rssi` on
-Wi-Fi events, and
+30 minutes. Structured events have `event_type!="raw_syslog"`, and every key the
+gateway sends becomes a JSON field: `client_mac`, `client_alias`,
+`connected_to_device_name` and `wifi_rssi` on Wi-Fi events, and
 `src_client_mac`, `dst`, `dpt`, `proto` and `policy_name` on firewall blocks.
-The rest is device syslog from access points, switches and the gateway itself,
-with the sender in the `device` label and the daemon in `program`. The
-gateway's multicast relay script is the exception: its lines carry
-`event_type="multicast_relay"` and `program="multicast-relay"`, with
-`relay_protocol`, `relay_bytes`, `relay_ttl`, `relay_in_interface` and
-`relay_out_interface` as JSON fields.
+The rest is device syslog from access points and switches, with the sender in
+the `device` label and the daemon in `program`.
+
+### Gateway log forwarding
+
+The gateway's own log lines, the multicast relay's among them, reach Vector
+through UniFi's built-in remote-syslog setting. UniFi generates the gateway's
+syslog-ng config from that setting, so nothing on the gateway is edited by
+hand. Don't add a syslog-ng `conf.d` file that sends to the same destination:
+syslog-ng sees the duplicate and refuses to start, and the gateway then
+forwards nothing. That duplicate is why the relay's lines were missing from
+Loki until 2026-12-02.
 
 `{job="unifi-events"}` comes from `unifi-events`, which reads the controller's
 flow and client-event APIs once a minute. Lines with `kind="flow"` are traffic
