@@ -33,6 +33,7 @@ data:
             {
               "expr": "topk(25, sum by (query_host) (count_over_time({job=\"adguard-querylog\"} | client_ip=~\"${MAIN_CLIENT_IP_PATTERN}\"[$$__range])))",
               "legendFormat": "{{query_host}}",
+              "queryType": "instant",
               "refId": "A"
             }
           ],

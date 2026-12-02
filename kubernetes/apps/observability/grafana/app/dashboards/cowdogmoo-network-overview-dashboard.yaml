@@ -125,7 +125,7 @@ data:
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
-              "expr": "sum(rate({source=\"unifi\"} |= \"FIREWALL_RULE\" |= \"DROP\" [5m])) * 60",
+              "expr": "sum(rate({source=\"unifi\", event_type=\"unifi_event\"} |= `\"act\":\"blocked\"` [5m])) * 60 or vector(0)",
               "legendFormat": "Blocks/min",
               "refId": "A"
             }
@@ -188,80 +188,13 @@ data:
         },
         {
           "id": 1,
-          "title": "SSDP Multicast Relay",
-          "type": "stat",
-          "datasource": { "type": "loki", "uid": "loki" },
-          "targets": [
-            {
-              "expr": "sum(rate({source=\"unifi\"} |= \"/data/scripts/multicast-relay.py\" |= \"[SSDP]\" [5m])) * 60",
-              "legendFormat": "SSDP Events/min",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "red", "value": 0 },
-                  { "color": "yellow", "value": 1 },
-                  { "color": "green", "value": 5 }
-                ]
-              },
-              "unit": "short",
-              "decimals": 1,
-              "mappings": [
-                {
-                  "type": "special",
-                  "options": {
-                    "match": "null",
-                    "result": { "text": "No Activity", "color": "red" }
-                  }
-                }
-              ]
-            }
-          },
+          "title": "Multicast Relay",
+          "type": "text",
           "options": {
-            "colorMode": "background",
-            "graphMode": "area",
-            "justifyMode": "center",
-            "textMode": "value_and_name"
+            "mode": "markdown",
+            "content": "The gateway no longer logs mDNS or SSDP relay activity, so Loki has nothing to chart here. The custom relay script stopped writing to syslog, and UniFi's built-in mDNS forwarding does not log relay events. Multicast packet rates per device (from unpoller) are charted under **Multicast Packets by Device**."
           },
-          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 4 }
-        },
-        {
-          "id": 3,
-          "title": "mDNS Relay",
-          "type": "stat",
-          "datasource": { "type": "loki", "uid": "loki" },
-          "targets": [
-            {
-              "expr": "sum(rate({source=\"unifi\"} |= \"/data/scripts/multicast-relay.py\" |= \"[mDNS]\" [5m])) * 60",
-              "legendFormat": "mDNS Events/min",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "red", "value": 0 },
-                  { "color": "yellow", "value": 1 },
-                  { "color": "green", "value": 5 }
-                ]
-              },
-              "unit": "short",
-              "decimals": 1
-            }
-          },
-          "options": {
-            "colorMode": "background",
-            "graphMode": "area",
-            "justifyMode": "center",
-            "textMode": "value_and_name"
-          },
-          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 4 }
+          "gridPos": { "h": 4, "w": 12, "x": 0, "y": 4 }
         },
         {
           "id": 7,
@@ -380,19 +313,15 @@ data:
         },
         {
           "id": 8,
-          "title": "Multicast Relay Activity",
+          "title": "Multicast Packets by Device",
+          "description": "Multicast packets received plus transmitted per second on each UniFi device's ports, from unpoller. This is all multicast traffic (mDNS and SSDP included), not relay activity, which the gateway no longer logs.",
           "type": "timeseries",
-          "datasource": { "type": "loki", "uid": "loki" },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
-              "expr": "sum(rate({source=\"unifi\"} |= \"/data/scripts/multicast-relay.py\" |= \"[SSDP]\" [1m]))",
-              "legendFormat": "SSDP Relay",
+              "expr": "sum by (name) (rate(unpoller_device_port_receive_multicast_total[10m]) + rate(unpoller_device_port_transmit_multicast_total[10m]))",
+              "legendFormat": "{{name}}",
               "refId": "A"
-            },
-            {
-              "expr": "sum(rate({source=\"unifi\"} |= \"/data/scripts/multicast-relay.py\" |= \"[mDNS]\" [1m]))",
-              "legendFormat": "mDNS Relay",
-              "refId": "B"
             }
           ],
           "fieldConfig": {
@@ -406,7 +335,7 @@ data:
                 "spanNulls": false,
                 "showPoints": "never"
               },
-              "unit": "ops",
+              "unit": "pps",
               "decimals": 3
             }
           },
@@ -464,30 +393,6 @@ data:
           "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 }
         },
         {
-          "id": 19,
-          "title": "Recent Multicast Relay Events",
-          "type": "logs",
-          "datasource": { "type": "loki", "uid": "loki" },
-          "targets": [
-            {
-              "expr": "{source=\"unifi\"} |= \"/data/scripts/multicast-relay.py\"",
-              "refId": "A"
-            }
-          ],
-          "options": {
-            "showTime": true,
-            "showLabels": false,
-            "showCommonLabels": false,
-            "wrapLogMessage": true,
-            "prettifyLogMessage": false,
-            "enableLogDetails": true,
-            "dedupStrategy": "numbers",
-            "sortOrder": "Descending",
-            "maxLines": 50
-          },
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 }
-        },
-        {
           "id": 22,
           "title": "Recent System Events",
           "type": "logs",
@@ -509,7 +414,7 @@ data:
             "sortOrder": "Descending",
             "maxLines": 50
           },
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 }
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 24 }
         }
       ]
     }
