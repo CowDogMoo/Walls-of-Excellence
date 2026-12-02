@@ -31,8 +31,12 @@ READMEs name the role (`the NAS`, `NAS_ADDRESS`) instead of the address.
 | `SIGNAL_BRIDGE_ADDRESS` | Signal bridge for alerts |
 | `TROY_ADDRESS` | Troy, backed up by `troy-backup` |
 | `SONOS_AMP_{1,2}_ADDRESS` | Sonos seeds for `sonos-events` |
-| `MAIN_CLIENT_IP_PATTERN` | Loki regex for Main network clients |
+| `MAIN_CLIENT_IP_PATTERN` | Loki regex for Main network clients (see below) |
 | `K8S8_ADDRESS` | k8s8 VM (Proxmox only, not synced to the cluster) |
+| `<NODE>_ADDRESS` | Other Proxmox VMs, stored by `task proxmox:create` |
+
+`MAIN_CLIENT_IP_PATTERN` is pasted into a JSON string in the AdGuard iPhone DNS
+dashboard, so it must contain no backslashes or double quotes.
 
 ## Adding an address
 

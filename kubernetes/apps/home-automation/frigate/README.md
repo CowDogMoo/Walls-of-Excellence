@@ -1,7 +1,7 @@
 # Frigate
 
-NVR for the wired cameras on VLAN 40. Pulls RTSP directly from the cameras;
-Synology Surveillance Station is not in the path.
+NVR for the wired cameras on the camera network. Pulls RTSP directly from the
+cameras; Synology Surveillance Station is not in the path.
 
 Camera names, addresses, stream paths, and the whole `config.yml` body live in
 1Password, not in this repo — see [Configuration](#configuration).
@@ -17,7 +17,7 @@ Rockchip BSP kernel (`6.1.0-1025-rockchip`) and the RK3588 media devices.
 | RKNN runtime | `/usr/lib/librknnrt.so`, `rknnlite` imports |
 | SoC autodetect | `rk3588` (requires privileged — see below) |
 | Live 4K HEVC decode via `hevc_rkmpp` | 240 frames @ realtime |
-| k8s9 → VLAN 40 RTSP | reachable, no firewall change needed |
+| k8s9 → camera network RTSP | reachable, no firewall change needed |
 | MetalLB address (`FRIGATE_LB_ADDRESS`) TCP+UDP on 8555 | assigned |
 
 ## Camera facts (measured, not assumed)
@@ -296,8 +296,8 @@ A device plugin was tested and does solve device access
 not defeat the `/sys/firmware` mask, so it cannot replace privileged on its own.
 
 Given Frigate parses untrusted video from network cameras, compensating
-controls matter: keep VLAN 40 isolated, keep the cameras off the internet, and
-pin the image tag rather than tracking `stable-rk`.
+controls matter: keep the camera network isolated, keep the cameras off the
+internet, and pin the image tag rather than tracking `stable-rk`.
 
 ## Access
 

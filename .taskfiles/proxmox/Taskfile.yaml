@@ -566,7 +566,13 @@ tasks:
       6. Show outputs
       7. Remind about Ansible provisioning
 
-      Usage: task proxmox:create NODE=k8s9 IP=<node-address>
+      Usage: task proxmox:create NODE=k8s9 [IP=<node-address>]
+
+      The node's address lives in the <NODE>_ADDRESS field (k8s9 -> K8S9_ADDRESS)
+      of the 1Password item cluster-network-addresses (vault automation), and the
+      copied terragrunt.hcl.tpl references that field. IP= stores the address
+      there; it fails if the field already holds a different address. Without
+      IP= the field must already exist.
 
       After this completes, you must:
       - Add node to k3s-ansible/inventory/cowdogmoo/hosts.ini
@@ -580,11 +586,14 @@ tasks:
       NODE: '{{.NODE | default ""}}'
       IP: '{{.IP | default ""}}'
       SOURCE: '{{.SOURCE | default "k8s8"}}'
+      ADDRESS_FIELD: '{{.NODE | upper}}_ADDRESS'
+    env:
+      NODE_ADDRESS: '{{.IP}}'
     cmds:
       - |
-        if [ -z "{{.NODE}}" ] || [ -z "{{.IP}}" ]; then
-          echo "Error: NODE and IP variables required"
-          echo "Usage: task proxmox:create NODE=k8s9 IP=<node-address>"
+        if [ -z "{{.NODE}}" ]; then
+          echo "Error: NODE variable required"
+          echo "Usage: task proxmox:create NODE=k8s9 [IP=<node-address>]"
           exit 1
         fi
 
@@ -601,6 +610,25 @@ tasks:
           exit 1
         fi
 
+        OP_HOME="$HOME/.local/state/op-home"
+        STORED_ADDRESS=$(HOME="$OP_HOME" op read "op://automation/cluster-network-addresses/{{.ADDRESS_FIELD}}" 2>/dev/null || true)
+        if [ -n "$NODE_ADDRESS" ]; then
+          if [ -z "$STORED_ADDRESS" ]; then
+            if ! HOME="$OP_HOME" op item edit cluster-network-addresses --vault automation "{{.ADDRESS_FIELD}}[text]=$NODE_ADDRESS" > /dev/null 2>&1; then
+              echo "Error: Could not store IP in field {{.ADDRESS_FIELD}} of 1Password item cluster-network-addresses"
+              exit 1
+            fi
+            echo "Stored IP in 1Password field {{.ADDRESS_FIELD}}"
+          elif [ "$STORED_ADDRESS" != "$NODE_ADDRESS" ]; then
+            echo "Error: 1Password field {{.ADDRESS_FIELD}} already holds a different address; not overwriting it"
+            exit 1
+          fi
+        elif [ -z "$STORED_ADDRESS" ]; then
+          echo "Error: 1Password field {{.ADDRESS_FIELD}} is not set"
+          echo "Usage: task proxmox:create NODE={{.NODE}} IP=<node-address>"
+          exit 1
+        fi
+
         echo "Creating new node: {{.NODE}}"
         echo ""
 
@@ -614,11 +642,11 @@ tasks:
 
         # Update vm_name and ip_address in template
         sed -i '' 's/vm_name.*=.*".*"/vm_name        = "{{.NODE}}"/' terragrunt.hcl.tpl
-        sed -i '' 's/ip_address.*=.*".*"/ip_address = "{{.IP}}"/' terragrunt.hcl.tpl
+        sed -i '' 's|ip_address.*=.*".*"|ip_address = "op://automation/cluster-network-addresses/{{.ADDRESS_FIELD}}"|' terragrunt.hcl.tpl
         sed -i '' 's/vm_description.*=.*".*"/vm_description = "Kubernetes worker node {{.NODE}}"/' terragrunt.hcl.tpl
 
         # Update README
-        sed -i '' 's/{{.SOURCE}}/{{.NODE}}/g' README.md
+        sed -i '' -e 's/{{.SOURCE | upper}}/{{.NODE | upper}}/g' -e 's/{{.SOURCE}}/{{.NODE}}/gI' README.md
 
         # Step 3: Check resources
         echo "Step 3/7: Checking available resources on Proxmox..."
@@ -682,7 +710,7 @@ tasks:
         terragrunt plan
 
         echo ""
-        echo "Ready to create {{.NODE}} at {{.IP}}"
+        echo "Ready to create {{.NODE}}"
         read -p "Continue with apply? (y/N) " -n 1 -r
         echo
         if [[ ! $REPLY =~ ^[Yy]$ ]]; then
@@ -706,7 +734,7 @@ tasks:
         echo "     vim k3s-ansible/inventory/cowdogmoo/hosts.ini"
         echo ""
         echo "     [node]"
-        echo "     {{.NODE}} ansible_host={{.IP}} ansible_connection=ssh ansible_user=ubuntu ansible_ssh_private_key_file=/Users/l/.ssh/k8s"
+        echo "     {{.NODE}} ansible_host=<{{.ADDRESS_FIELD}} from 1Password> ansible_connection=ssh ansible_user=ubuntu ansible_ssh_private_key_file=/Users/l/.ssh/k8s"
         echo ""
         echo "  2. Update Taskfile.yaml K8S_NODES variable to include {{.NODE}}"
         echo ""

@@ -69,6 +69,12 @@ qm template $VM_ID
 task proxmox:create NODE=k8s9 IP=<node-address>
 ```
 
+The address is not written to the repo. `IP=` stores it in the `K8S9_ADDRESS`
+field (`<NODE>_ADDRESS`, upper-cased) of the 1Password item
+`cluster-network-addresses`, and the new `terragrunt.hcl.tpl` references that
+field. The task stops if the field already holds a different address. Leave
+out `IP=` when the field is already set.
+
 ### Common Tasks
 
 ```bash
