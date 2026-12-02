@@ -192,7 +192,7 @@ data:
           "type": "text",
           "options": {
             "mode": "markdown",
-            "content": "The gateway no longer logs mDNS or SSDP relay activity, so Loki has nothing to chart here. The custom relay script stopped writing to syslog, and UniFi's built-in mDNS forwarding does not log relay events. The switches' per-port multicast traffic (from unpoller) is charted under **Switch Port Multicast Traffic by Device**; it is not relay activity."
+            "content": "The gateway's SSDP relay is running and logs what it relays, but those log lines are not forwarded to Loki yet, so relay activity cannot be charted here. mDNS is handled by UniFi's built-in mDNS service. The switches' per-port multicast traffic (from unpoller) is charted under **Switch Port Multicast Traffic by Device**; it is not relay activity."
           },
           "gridPos": { "h": 4, "w": 12, "x": 0, "y": 4 }
         },
@@ -314,7 +314,7 @@ data:
         {
           "id": 8,
           "title": "Switch Port Multicast Traffic by Device",
-          "description": "The switches' per-port multicast traffic: multicast packets received plus transmitted per second on each device's ports, from unpoller. This is not relay activity, which the gateway no longer logs.",
+          "description": "The switches' per-port multicast traffic: multicast packets received plus transmitted per second on each device's ports, from unpoller. This is not relay activity: the gateway logs SSDP relay events locally, but they are not forwarded to Loki.",
           "type": "timeseries",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
