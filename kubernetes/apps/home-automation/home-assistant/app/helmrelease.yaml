@@ -26,6 +26,8 @@ spec:
   values:
     controllers:
       home-assistant:
+        replicas: 1
+        strategy: Recreate
         revisionHistoryLimit: 3
         annotations:
           reloader.stakater.com/auto: "true"
@@ -69,9 +71,8 @@ spec:
           install-ts:
             image:
               repository: ghcr.io/cowdogmoo/throwingshade
-              # Full throwingshade commit SHA (v2.1.2-10-g8299a3c, shade commands
-              # supersede per shade, monitor availability on troy/status)
-              tag: 8299a3c63ba0a941ff82394c761424a8bb855eb8
+              # Full throwingshade commit SHA (v2.1.2-13-g01fef04, coordinated owner)
+              tag: 01fef045a2b95c2cbb661d7451461a4b2e9e7fee
               pullPolicy: IfNotPresent
             env:
               HOME: /tmp
@@ -137,7 +138,8 @@ spec:
 
                 if [ -x /config/ts ] && [ ! -f /config/.config/ts/config.yaml ]; then
                   echo "$$(date): Initial config creation"
-                  HOME=/config /config/ts room list
+                  # No owner exists during init; bootstrap once in direct mode.
+                  HOME=/config TS_COORDINATED=false /config/ts room list
                   chmod 666 /config/.config/ts/config.yaml || true
                 fi
           setup-oidc:
@@ -183,6 +185,7 @@ spec:
             env:
               # -- Set the container timezone
               TZ: "America/Denver"
+              TS_COORDINATED: "true"
             probes:
               liveness:
                 enabled: true
@@ -423,54 +426,17 @@ spec:
               tag: latest
             env:
               HOME: /config
+              TS_COORDINATED: "true"
             command:
               - sh
               - -c
               - |
-                echo "$$(date): Starting throwingshade config monitor"
-                echo "$$(date): Monitoring /config/.config/ts/config.yaml"
-                CFG=/config/.config/ts/config.yaml
+                echo "$$(date): Starting throwingshade health monitor"
 
-                # Monitor loop
                 while true; do
-                  # Check if ts binary exists
-                  if [ ! -x /config/ts ]; then
-                    echo "$$(date): Waiting for /config/ts binary..."
-                    sleep 60
-                    continue
+                  if ! OUTPUT=$$(/config/ts health 2>&1); then
+                    echo "$$(date): throwingshade health check failed: $$OUTPUT"
                   fi
-
-                  # If config.yaml is a broken/looped symlink, remove it
-                  if [ -L "$$CFG" ] && ! readlink -f "$$CFG" >/dev/null 2>&1; then
-                    echo "$$(date): Detected broken symlink at $$CFG; fixing..."
-                    rm -f "$$CFG"
-                  fi
-
-                  # Run ts; capture output and exit code
-                  OUTPUT=$$(/config/ts room list 2>&1); STATUS=$$?
-                  if echo "$$OUTPUT" | grep -qi "Failed to load configuration" || { [ "$$STATUS" -ne 0 ] && [ ! -f "$$CFG" ]; }; then
-                    echo "$$(date): Config corruption detected!"
-                    echo "$$(date): Error output: $$OUTPUT"
-
-                    echo "$$(date): Removing corrupted config..."
-                    rm -f "$$CFG"
-
-                    # Regenerate config
-                    echo "$$(date): Regenerating config..."
-                    if /config/ts room list; then
-                      chmod 666 /config/.config/ts/config.yaml || true
-                      echo "$$(date): Config regenerated successfully"
-                    else
-                      echo "$$(date): Regen failed; will retry in 60s"
-                    fi
-                  else
-                    # Only log periodically to avoid spam
-                    if [ $$(($$(date +%s) % 300)) -lt 60 ]; then
-                      echo "$$(date): Config is valid"
-                    fi
-                  fi
-
-                  # Check every 60 seconds
                   sleep 60
                 done
             resources:
@@ -479,12 +445,19 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 64Mi
+          # Coordinated mode also serves per-shade MQTT set/set_position topics.
+          # HA cover controls bypass its shade queue and manual-command record;
+          # keep the existing HA shade queue for shell_command callers.
           ts-monitor:
+            # The owner creates its socket with mode 0660; share the checker's group.
+            securityContext:
+              runAsGroup: 65534
             image:
               repository: alpine
               tag: latest
             env:
               HOME: /config
+              TS_COORDINATED: "true"
             command:
               - sh
               - -c
@@ -601,6 +574,23 @@ spec:
         level: INFO
     # Mount path running on nfs server to /config (default storageClass)
     persistence:
+      ts-run:
+        type: emptyDir
+        advancedMounts:
+          home-assistant:
+            app:
+              - path: /run/ts
+            ts-monitor:
+              - path: /run/ts
+            ts-config-monitor:
+              - path: /run/ts
+      ts-state:
+        # Local journal survives container restarts, but not pod replacement.
+        type: emptyDir
+        advancedMounts:
+          home-assistant:
+            ts-monitor:
+              - path: /var/lib/ts
       config:
         enabled: true
         type: nfs
