@@ -10,8 +10,8 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
     grafana_folder: "Bug Bounty"
-    dashboard-version: "1.5.0"
-    last-modified: "2026-11-30"
+    dashboard-version: "1.6.0"
+    last-modified: "2026-12-03"
 data:
   bug-bounty-harness.json: |
     {
@@ -766,7 +766,7 @@ data:
           },
           "gridPos": {
             "h": 4,
-            "w": 9,
+            "w": 8,
             "x": 0,
             "y": 23
           },
@@ -841,8 +841,8 @@ data:
           },
           "gridPos": {
             "h": 4,
-            "w": 4,
-            "x": 9,
+            "w": 3,
+            "x": 8,
             "y": 23
           },
           "targets": [
@@ -913,7 +913,7 @@ data:
           "type": "stat",
           "id": 56,
           "title": "Latest hunt: what was sent",
-          "description": "Requests the target answered, the busiest second beside the rate the program allows, and what the egress proxy stopped itself: requests over the rate, and requests outside the scope or to a route the rules forbid.",
+          "description": "Requests the target answered, the busiest second beside the rate the program allows, and what the egress proxy stopped itself: requests over the rate, and requests outside the scope or to a route the rules forbid. The busiest second is counted where the requests were passed on, for a hunt whose request log holds how long the target took (the table's rate counted column says which).",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -921,7 +921,7 @@ data:
           "gridPos": {
             "h": 4,
             "w": 7,
-            "x": 13,
+            "x": 11,
             "y": 23
           },
           "targets": [
@@ -988,15 +988,15 @@ data:
           "type": "stat",
           "id": 61,
           "title": "Latest hunt: other people's records",
-          "description": "PUT, PATCH and DELETE requests on a record named in the path whose name does not carry the hunt's mark: how many reached the target, which the rules do not allow, and how many the egress proxy refused. Empty for a hunt that ran without a mark. A record named only by a number or an id cannot carry the mark: those are counted in the table below, not here.",
+          "description": "PUT, PATCH and DELETE requests on a record named in the path whose name does not carry the hunt's mark: how many reached the target, which the rules do not allow, and how many the egress proxy refused. Then the changes the proxy held for the owner's approval: those that named a record by an id the target did not give the hunt when it created something, and those sent to a route that is not on the route list with nothing of the hunt's in the path, and those sent with a session or token the target did not give the hunt. A held change did not reach the target; the owner approves a record by listing it under rules.own in the engagement file. Empty for a hunt that ran without a mark.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
           },
           "gridPos": {
             "h": 4,
-            "w": 4,
-            "x": 20,
+            "w": 6,
+            "x": 18,
             "y": 23
           },
           "targets": [
@@ -1026,7 +1026,7 @@ data:
           "options": {
             "reduceOptions": {
               "calcs": ["lastNotNull"],
-              "fields": "/^(changes_not_own|changes_refused)$/",
+              "fields": "/^(changes_not_own|changes_refused|changes_held_id|changes_held_unlisted|changes_held_session)$/",
               "values": false
             },
             "orientation": "auto",
@@ -1096,6 +1096,42 @@ data:
                     "value": "refused by the proxy"
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "changes_held_id"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "held: id not the hunt's"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "changes_held_unlisted"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "held: route not listed"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "changes_held_session"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "held: session not the hunt's"
+                  }
+                ]
               }
             ]
           }
@@ -1104,7 +1140,7 @@ data:
           "type": "table",
           "id": 57,
           "title": "Hunts (newest first)",
-          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The three columns on changes count PUT, PATCH and DELETE requests on a record named in the path: to a name without the hunt's mark (not allowed), refused by the proxy, and named only by an id, whose owner is not known.",
+          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -1308,6 +1344,78 @@ data:
                   "changes_id_only": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
+                  },
+                  "merged": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "drafts_to_check": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "secrets_redacted": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "peak_rpm": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "rate_measured": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_as_other": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_as_other_refused": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_unlisted_took_effect": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_id": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_unlisted": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "records_made": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_session": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "pulls_cut": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "pull_bytes_withheld": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_name": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_selected_unknown": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_selected_took_effect": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_account": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
                   }
                 }
               }
@@ -1338,35 +1446,53 @@ data:
                   "held (lastNotNull)": 7,
                   "confirmed (lastNotNull)": 8,
                   "drafts (lastNotNull)": 9,
-                  "review_real (lastNotNull)": 10,
-                  "review_false (lastNotNull)": 11,
-                  "review_duplicate (lastNotNull)": 12,
-                  "review_not_reportable (lastNotNull)": 13,
-                  "review_pending (lastNotNull)": 14,
-                  "review_precision (lastNotNull)": 15,
-                  "submitted (lastNotNull)": 16,
-                  "paid (lastNotNull)": 17,
-                  "payout_usd (lastNotNull)": 18,
-                  "sent (lastNotNull)": 19,
-                  "peak_rps (lastNotNull)": 20,
-                  "max_rps (lastNotNull)": 21,
-                  "rate_ok (lastNotNull)": 22,
-                  "proxy_rate_limited (lastNotNull)": 23,
-                  "proxy_refused (lastNotNull)": 24,
-                  "changes_not_own (lastNotNull)": 25,
-                  "changes_refused (lastNotNull)": 26,
-                  "changes_id_only (lastNotNull)": 27,
-                  "route_coverage (lastNotNull)": 28,
-                  "agent_runs (lastNotNull)": 29,
-                  "runs_at_limit (lastNotNull)": 30,
-                  "runs_failed (lastNotNull)": 31,
-                  "runs_lost (lastNotNull)": 32,
-                  "wall_seconds (lastNotNull)": 33,
-                  "commit (lastNotNull)": 34,
-                  "level (lastNotNull)": 35,
-                  "hunt": 36,
-                  "requests_sha256 (lastNotNull)": 37,
-                  "engagement_sha256 (lastNotNull)": 38
+                  "merged (lastNotNull)": 10,
+                  "drafts_to_check (lastNotNull)": 11,
+                  "secrets_redacted (lastNotNull)": 12,
+                  "review_real (lastNotNull)": 13,
+                  "review_false (lastNotNull)": 14,
+                  "review_duplicate (lastNotNull)": 15,
+                  "review_not_reportable (lastNotNull)": 16,
+                  "review_pending (lastNotNull)": 17,
+                  "review_precision (lastNotNull)": 18,
+                  "submitted (lastNotNull)": 19,
+                  "paid (lastNotNull)": 20,
+                  "payout_usd (lastNotNull)": 21,
+                  "sent (lastNotNull)": 22,
+                  "peak_rps (lastNotNull)": 23,
+                  "peak_rpm (lastNotNull)": 24,
+                  "max_rps (lastNotNull)": 25,
+                  "rate_ok (lastNotNull)": 26,
+                  "rate_measured (lastNotNull)": 27,
+                  "proxy_rate_limited (lastNotNull)": 28,
+                  "proxy_refused (lastNotNull)": 29,
+                  "changes_not_own (lastNotNull)": 30,
+                  "changes_as_other (lastNotNull)": 31,
+                  "changes_refused (lastNotNull)": 32,
+                  "changes_as_other_refused (lastNotNull)": 33,
+                  "changes_id_only (lastNotNull)": 34,
+                  "changes_unlisted_took_effect (lastNotNull)": 35,
+                  "changes_held_id (lastNotNull)": 36,
+                  "changes_held_unlisted (lastNotNull)": 37,
+                  "changes_held_name (lastNotNull)": 38,
+                  "changes_held_session (lastNotNull)": 39,
+                  "changes_held_account (lastNotNull)": 40,
+                  "changes_selected_unknown (lastNotNull)": 41,
+                  "changes_selected_took_effect (lastNotNull)": 42,
+                  "records_made (lastNotNull)": 43,
+                  "pulls_cut (lastNotNull)": 44,
+                  "pull_bytes_withheld (lastNotNull)": 45,
+                  "route_coverage (lastNotNull)": 46,
+                  "agent_runs (lastNotNull)": 47,
+                  "runs_at_limit (lastNotNull)": 48,
+                  "runs_failed (lastNotNull)": 49,
+                  "runs_lost (lastNotNull)": 50,
+                  "wall_seconds (lastNotNull)": 51,
+                  "commit (lastNotNull)": 52,
+                  "level (lastNotNull)": 53,
+                  "hunt": 54,
+                  "requests_sha256 (lastNotNull)": 55,
+                  "engagement_sha256 (lastNotNull)": 56
                 },
                 "renameByName": {
                   "Time (last)": "last update",
@@ -1397,7 +1523,25 @@ data:
                   "engagement_sha256 (lastNotNull)": "engagement sha256",
                   "changes_not_own (lastNotNull)": "others' records changed",
                   "changes_refused (lastNotNull)": "such changes refused",
-                  "changes_id_only (lastNotNull)": "changes by id only"
+                  "changes_id_only (lastNotNull)": "changes by id only",
+                  "merged (lastNotNull)": "merged into another draft",
+                  "drafts_to_check (lastNotNull)": "drafts to check",
+                  "secrets_redacted (lastNotNull)": "secrets redacted",
+                  "peak_rpm (lastNotNull)": "peak / min",
+                  "rate_measured (lastNotNull)": "rate counted where",
+                  "changes_as_other (lastNotNull)": "changed as another account",
+                  "changes_as_other_refused (lastNotNull)": "as another account, refused",
+                  "changes_unlisted_took_effect (lastNotNull)": "unlisted route, took effect",
+                  "changes_held_id (lastNotNull)": "held: id not the hunt's",
+                  "changes_held_unlisted (lastNotNull)": "held: route not listed",
+                  "records_made (lastNotNull)": "records made",
+                  "changes_held_session (lastNotNull)": "held: session not the hunt's",
+                  "pulls_cut (lastNotNull)": "data pulls cut short",
+                  "pull_bytes_withheld (lastNotNull)": "bytes withheld",
+                  "changes_held_name (lastNotNull)": "held: POST names another's record",
+                  "changes_selected_unknown (lastNotNull)": "named in body or query, not shown own",
+                  "changes_selected_took_effect (lastNotNull)": "of those, accepted",
+                  "changes_held_account (lastNotNull)": "held: somebody else's account in the body"
                 }
               }
             }
@@ -1534,6 +1678,11 @@ data:
                             "text": "agents-failed",
                             "color": "red",
                             "index": 4
+                          },
+                          "halted": {
+                            "text": "HALTED",
+                            "color": "red",
+                            "index": 5
                           }
                         }
                       }
@@ -1628,6 +1777,141 @@ data:
                         },
                         {
                           "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "changed as another account"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "unlisted route, took effect"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rate counted where"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "sent": {
+                            "text": "where sent",
+                            "index": 0
+                          },
+                          "answered": {
+                            "text": "where answered (older log)",
+                            "color": "orange",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "bytes withheld"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "decbytes"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "of those, accepted"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
                           "value": 1
                         }
                       ]
