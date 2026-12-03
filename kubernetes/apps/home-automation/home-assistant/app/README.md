@@ -94,9 +94,61 @@ image (see the throwingshade template in warpgate-templates) and change the
 At pod start the init container does nothing when `/config/ts` already matches
 the image. Otherwise it stages the binary in `/config`, checks that it runs
 `--version`, copies the previous binary to `/config/ts.bak`, and renames the
-new one into place. Any failure inside that copy script logs a warning, keeps
-the existing `/config/ts`, and lets Home Assistant start. It runs as
-`65534:65534`, the owner of `/config`.
+new one into place. Any failure inside that copy script (temp file, copy,
+`--version`, backup, or rename) logs an error, leaves the existing
+`/config/ts` untouched, and exits 1, so the whole pod stays in Init until the
+cause (usually NFS being read-only or full) is fixed. Starting anyway would run
+the older binary, which may not support coordinated mode and would talk to the
+hub directly beside the owner. It runs as `65534:65534`, the owner of
+`/config`.
+
+#### Coordinated mode
+
+The pod runs throwingshade in coordinated mode (see `docs/coordinated.md` in
+the throwingshade repository). `ts monitor` in the `ts-monitor` sidecar is the
+single owner of the hub; every other `ts` call submits to it over a Unix
+socket instead of talking to the hub:
+
+- `TS_COORDINATED=true` is set in the `app`, `ts-monitor`, and
+  `ts-config-monitor` containers. The `troy-backup` CronJob execs `ts backup`
+  in the `app` container, so it inherits the setting. A manual `ts` run from
+  `kubectl exec` into those containers goes through the owner too.
+- The `ts-run` `emptyDir` is mounted at `/run/ts` in those three containers
+  and holds the owner's control socket (mode `0660`, which is why
+  `ts-monitor` runs with group `65534`).
+- The owner keeps its operation journal in `/var/lib/ts` on the `ts-state`
+  `emptyDir`, mounted only in `ts-monitor`. It survives a `ts-monitor`
+  container restart but not pod replacement (a rollout, any HelmRelease
+  change, eviction, or node drain). A replacement pod starts with an empty
+  journal, so an operation cut off by the replacement is not reported as
+  `unknown` afterwards. The journal never replays movement either way.
+- The controller runs one replica with the `Recreate` strategy so only one
+  owner exists at a time.
+- `ts-config-monitor` runs `ts health` every 60 seconds and only logs
+  failures. It no longer deletes or regenerates `config.yaml`, which the owner
+  maintains.
+- `setup-ts` creates `config.yaml` once, when it is missing, with
+  `TS_COORDINATED=false`, because no owner exists during init.
+
+Coordinated mode only covers `ts`. The TRO.Y web UI, an older `ts` binary on
+another machine, or another integration still reach the hub directly.
+
+To roll back, turn coordinated mode off for every caller in one commit, never
+for one container alone (a direct-mode client beside a running owner sends its
+own hub requests again):
+
+1. Remove `TS_COORDINATED` from the `app`, `ts-monitor`, and
+   `ts-config-monitor` containers.
+2. Restore the previous `ts-config-monitor` loop from git history.
+3. Optionally set the `install-ts` tag back to the previous throwingshade
+   commit. The copy script then installs that build (backing up the current
+   one to `/config/ts.bak`) and still blocks startup if the copy fails.
+
+Reverting the commit that enabled coordinated mode does all three. The
+`ts-run` and `ts-state` volumes, the single replica, and `Recreate` are
+harmless in direct mode. Because the env change alters the pod template,
+`Recreate` stops the old pod, owner included, before the direct-mode pod
+starts, and the journal is discarded with it.
 
 A failed image pull is different: the pod stays in Init until the pull
 succeeds. That happens on a registry outage when a new tag is first pulled,
