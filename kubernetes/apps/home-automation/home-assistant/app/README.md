@@ -94,13 +94,14 @@ image (see the throwingshade template in warpgate-templates) and change the
 At pod start the init container does nothing when `/config/ts` already matches
 the image. Otherwise it stages the binary in `/config`, checks that it runs
 `--version`, copies the previous binary to `/config/ts.bak`, and renames the
-new one into place. Any failure inside that copy script (temp file, copy,
-`--version`, backup, or rename) logs an error, leaves the existing
-`/config/ts` untouched, and exits 1, so the whole pod stays in Init until the
-cause (usually NFS being read-only or full) is fixed. Starting anyway would run
-the older binary, which may not support coordinated mode and would talk to the
-hub directly beside the owner. It runs as `65534:65534`, the owner of
-`/config`.
+new one into place. Any failure inside that copy script logs a warning, keeps
+the existing `/config/ts`, and lets Home Assistant start. It runs as
+`65534:65534`, the owner of `/config`.
+
+All callers share that same `/config/ts` file, so a copy failure leaves them
+on the same previous build. If that build predates coordinated mode, the pod
+continues in direct mode until the new build installs; Home Assistant's shade
+queue stays in place.
 
 #### Coordinated mode
 
@@ -142,7 +143,7 @@ own hub requests again):
 2. Restore the previous `ts-config-monitor` loop from git history.
 3. Optionally set the `install-ts` tag back to the previous throwingshade
    commit. The copy script then installs that build (backing up the current
-   one to `/config/ts.bak`) and still blocks startup if the copy fails.
+   one to `/config/ts.bak`), keeping the existing binary if the copy fails.
 
 Reverting the commit that enabled coordinated mode does all three. The
 `ts-run` and `ts-state` volumes, the single replica, and `Recreate` are

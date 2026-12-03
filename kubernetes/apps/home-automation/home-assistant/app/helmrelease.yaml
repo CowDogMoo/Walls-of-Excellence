@@ -60,8 +60,8 @@ spec:
                 ls -la /config/custom_components/auth_oidc/
           # Installs the pinned throwingshade build into /config/ts, which the
           # ts sidecars, HA shell_commands, and the troy-backup CronJob run.
-          # Copy failures block startup: an older binary may bypass the owner.
-          # Keep the existing /config/ts for recovery, but never launch it here.
+          # Any failure inside the copy script keeps the existing /config/ts
+          # and exits 0 so HA still starts.
           # A failed image pull (registry outage on a new tag, expired or
           # revoked ghcr-pull token, home-assistant-ghcr ExternalSecret not
           # synced, tag missing for arm64) holds the pod in Init until the pull
@@ -93,7 +93,7 @@ spec:
                 DEST=/config/ts
                 BACKUP=/config/ts.bak
                 log() { echo "$$(date): install-ts: $$*"; }
-                fail() { log "ERROR: $$*; refusing to start with an older binary"; exit 1; }
+                keep() { log "WARNING: $$*; keeping the existing $${DEST}"; exit 0; }
 
                 log "image ships $$(/ts --version 2>&1 | head -n 1)"
                 if [ -x "$$DEST" ] && cmp -s /ts "$$DEST"; then
@@ -102,26 +102,26 @@ spec:
                 fi
 
                 # Stage next to the target so the final mv is an atomic rename.
-                TMP=$$(mktemp /config/.ts.new.XXXXXX) || fail "cannot create a temp file in /config"
+                TMP=$$(mktemp /config/.ts.new.XXXXXX) || keep "cannot create a temp file in /config"
                 if ! cp /ts "$$TMP" || ! chmod 0755 "$$TMP"; then
                   rm -f "$$TMP"
-                  fail "copy to $${TMP} failed"
+                  keep "copy to $${TMP} failed"
                 fi
                 if ! VERSION=$$("$$TMP" --version 2>&1); then
                   rm -f "$$TMP"
-                  fail "staged binary failed --version: $${VERSION}"
+                  keep "staged binary failed --version: $${VERSION}"
                 fi
 
                 if [ -e "$$DEST" ]; then
                   if ! cp "$$DEST" "$$BACKUP" || ! chmod 0755 "$$BACKUP"; then
                     rm -f "$$TMP"
-                    fail "could not back up $${DEST} to $${BACKUP}"
+                    keep "could not back up $${DEST} to $${BACKUP}"
                   fi
                   log "backed up previous $${DEST} to $${BACKUP}"
                 fi
                 if ! mv -f "$$TMP" "$$DEST"; then
                   rm -f "$$TMP"
-                  fail "rename into $${DEST} failed"
+                  keep "rename into $${DEST} failed"
                 fi
                 log "installed $${DEST}: $$(echo "$$VERSION" | head -n 1)"
           setup-ts:
