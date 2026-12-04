@@ -10,8 +10,8 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
     grafana_folder: "Bug Bounty"
-    dashboard-version: "1.6.0"
-    last-modified: "2026-12-03"
+    dashboard-version: "1.7.0"
+    last-modified: "2026-12-04"
 data:
   bug-bounty-harness.json: |
     {
@@ -1416,6 +1416,14 @@ data:
                   "changes_held_account": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_file": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_added": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
                   }
                 }
               }
@@ -1477,22 +1485,24 @@ data:
                   "changes_held_name (lastNotNull)": 38,
                   "changes_held_session (lastNotNull)": 39,
                   "changes_held_account (lastNotNull)": 40,
-                  "changes_selected_unknown (lastNotNull)": 41,
-                  "changes_selected_took_effect (lastNotNull)": 42,
-                  "records_made (lastNotNull)": 43,
-                  "pulls_cut (lastNotNull)": 44,
-                  "pull_bytes_withheld (lastNotNull)": 45,
-                  "route_coverage (lastNotNull)": 46,
-                  "agent_runs (lastNotNull)": 47,
-                  "runs_at_limit (lastNotNull)": 48,
-                  "runs_failed (lastNotNull)": 49,
-                  "runs_lost (lastNotNull)": 50,
-                  "wall_seconds (lastNotNull)": 51,
-                  "commit (lastNotNull)": 52,
-                  "level (lastNotNull)": 53,
-                  "hunt": 54,
-                  "requests_sha256 (lastNotNull)": 55,
-                  "engagement_sha256 (lastNotNull)": 56
+                  "changes_held_file (lastNotNull)": 41,
+                  "changes_held_added (lastNotNull)": 42,
+                  "changes_selected_unknown (lastNotNull)": 43,
+                  "changes_selected_took_effect (lastNotNull)": 44,
+                  "records_made (lastNotNull)": 45,
+                  "pulls_cut (lastNotNull)": 46,
+                  "pull_bytes_withheld (lastNotNull)": 47,
+                  "route_coverage (lastNotNull)": 48,
+                  "agent_runs (lastNotNull)": 49,
+                  "runs_at_limit (lastNotNull)": 50,
+                  "runs_failed (lastNotNull)": 51,
+                  "runs_lost (lastNotNull)": 52,
+                  "wall_seconds (lastNotNull)": 53,
+                  "commit (lastNotNull)": 54,
+                  "level (lastNotNull)": 55,
+                  "hunt": 56,
+                  "requests_sha256 (lastNotNull)": 57,
+                  "engagement_sha256 (lastNotNull)": 58
                 },
                 "renameByName": {
                   "Time (last)": "last update",
@@ -1541,7 +1551,9 @@ data:
                   "changes_held_name (lastNotNull)": "held: POST names another's record",
                   "changes_selected_unknown (lastNotNull)": "named in body or query, not shown own",
                   "changes_selected_took_effect (lastNotNull)": "of those, accepted",
-                  "changes_held_account (lastNotNull)": "held: somebody else's account in the body"
+                  "changes_held_account (lastNotNull)": "held: somebody else's account in the body",
+                  "changes_held_file (lastNotNull)": "held: reads a local file",
+                  "changes_held_added (lastNotNull)": "held: past the limit on additions"
                 }
               }
             }
