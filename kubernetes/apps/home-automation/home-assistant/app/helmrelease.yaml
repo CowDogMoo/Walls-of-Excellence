@@ -71,8 +71,8 @@ spec:
           install-ts:
             image:
               repository: ghcr.io/cowdogmoo/throwingshade
-              # Full throwingshade commit SHA (v2.1.2-16-g3c3b7a8, coordinated owner)
-              tag: 3c3b7a8b5154cfb42875deb26e768d8ccd144f33
+              # Full throwingshade commit SHA (v2.1.2-17-g93d2314, coordinated owner)
+              tag: 93d23141bc07c0f540cf21a353928ea9a885f48a
               pullPolicy: IfNotPresent
             env:
               HOME: /tmp
