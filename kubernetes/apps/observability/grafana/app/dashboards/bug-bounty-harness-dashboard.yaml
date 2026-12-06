@@ -10,8 +10,8 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
     grafana_folder: "Bug Bounty"
-    dashboard-version: "1.7.0"
-    last-modified: "2026-12-04"
+    dashboard-version: "1.8.0"
+    last-modified: "2026-12-06"
 data:
   bug-bounty-harness.json: |
     {
@@ -1140,7 +1140,7 @@ data:
           "type": "table",
           "id": 57,
           "title": "Hunts (newest first)",
-          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered.",
+          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Passwords withheld from answers is how many password values the proxy replaced by a note of their length and make in the JSON answers it passed on, because the record they stood in was not shown to be the hunt's (passwords_withheld in the hunt's coverage report says which requests). Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -1424,6 +1424,22 @@ data:
                   "changes_held_added": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_dialog": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_read": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "records_read_not_own": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "passwords_withheld": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
                   }
                 }
               }
@@ -1487,22 +1503,26 @@ data:
                   "changes_held_account (lastNotNull)": 40,
                   "changes_held_file (lastNotNull)": 41,
                   "changes_held_added (lastNotNull)": 42,
-                  "changes_selected_unknown (lastNotNull)": 43,
-                  "changes_selected_took_effect (lastNotNull)": 44,
-                  "records_made (lastNotNull)": 45,
-                  "pulls_cut (lastNotNull)": 46,
-                  "pull_bytes_withheld (lastNotNull)": 47,
-                  "route_coverage (lastNotNull)": 48,
-                  "agent_runs (lastNotNull)": 49,
-                  "runs_at_limit (lastNotNull)": 50,
-                  "runs_failed (lastNotNull)": 51,
-                  "runs_lost (lastNotNull)": 52,
-                  "wall_seconds (lastNotNull)": 53,
-                  "commit (lastNotNull)": 54,
-                  "level (lastNotNull)": 55,
-                  "hunt": 56,
-                  "requests_sha256 (lastNotNull)": 57,
-                  "engagement_sha256 (lastNotNull)": 58
+                  "changes_held_dialog (lastNotNull)": 43,
+                  "changes_held_read (lastNotNull)": 44,
+                  "records_read_not_own (lastNotNull)": 45,
+                  "changes_selected_unknown (lastNotNull)": 46,
+                  "changes_selected_took_effect (lastNotNull)": 47,
+                  "records_made (lastNotNull)": 48,
+                  "pulls_cut (lastNotNull)": 49,
+                  "pull_bytes_withheld (lastNotNull)": 50,
+                  "passwords_withheld (lastNotNull)": 51,
+                  "route_coverage (lastNotNull)": 52,
+                  "agent_runs (lastNotNull)": 53,
+                  "runs_at_limit (lastNotNull)": 54,
+                  "runs_failed (lastNotNull)": 55,
+                  "runs_lost (lastNotNull)": 56,
+                  "wall_seconds (lastNotNull)": 57,
+                  "commit (lastNotNull)": 58,
+                  "level (lastNotNull)": 59,
+                  "hunt": 60,
+                  "requests_sha256 (lastNotNull)": 61,
+                  "engagement_sha256 (lastNotNull)": 62
                 },
                 "renameByName": {
                   "Time (last)": "last update",
@@ -1553,7 +1573,11 @@ data:
                   "changes_selected_took_effect (lastNotNull)": "of those, accepted",
                   "changes_held_account (lastNotNull)": "held: somebody else's account in the body",
                   "changes_held_file (lastNotNull)": "held: reads a local file",
-                  "changes_held_added (lastNotNull)": "held: past the limit on additions"
+                  "changes_held_added (lastNotNull)": "held: past the limit on additions",
+                  "changes_held_dialog (lastNotNull)": "held: carries a dialog script",
+                  "changes_held_read (lastNotNull)": "held: one more record of others",
+                  "records_read_not_own (lastNotNull)": "records read, not shown own",
+                  "passwords_withheld (lastNotNull)": "passwords withheld from answers"
                 }
               }
             }
