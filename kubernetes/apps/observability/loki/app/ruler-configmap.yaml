@@ -74,10 +74,10 @@ data:
       - name: home-assistant-alerts
         interval: 1m
         rules:
-          # Alert on Home Assistant restart
+          # Alert on Home Assistant restart (container start via s6-overlay or in-container Core restart via exit code 100)
           - alert: HomeAssistantRestart
             expr: |
-              rate({namespace="home-automation", app_name="home-assistant"} |~ "(?i)(starting|started|home assistant.*start)" [2m]) > 0
+              rate({namespace="home-automation", app_name="home-assistant", container="app"} |~ "services-up: info: copying legacy longrun home-assistant|Home Assistant Core finish process exit code 100" [2m]) > 0
             for: 30s
             labels:
               severity: info
