@@ -10,8 +10,8 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
     grafana_folder: "Bug Bounty"
-    dashboard-version: "1.8.0"
-    last-modified: "2026-12-06"
+    dashboard-version: "1.9.0"
+    last-modified: "2026-12-07"
 data:
   bug-bounty-harness.json: |
     {
@@ -1140,7 +1140,7 @@ data:
           "type": "table",
           "id": 57,
           "title": "Hunts (newest first)",
-          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Passwords withheld from answers is how many password values the proxy replaced by a note of their length and make in the JSON answers it passed on, because the record they stood in was not shown to be the hunt's (passwords_withheld in the hunt's coverage report says which requests). Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered.",
+          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Passwords withheld from answers is how many password values the proxy replaced by a note of their length and make in the JSON answers it passed on, because the record they stood in was not shown to be the hunt's (passwords_withheld in the hunt's coverage report says which requests). Runs run again is how many agent runs ended because the model answered with nothing and were given one more run (from the start, or resumed for the write-up); such a run is among the failed runs only if the run after it failed too. Runs that sent nothing is how many testing runs (a class pass, its second leg, a skeptic run) sent no request at all, so tested nothing: runs_without_requests in the hunt's coverage report names them. Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -1318,6 +1318,14 @@ data:
                     "aggregations": ["lastNotNull"]
                   },
                   "runs_lost": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "runs_run_again": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "runs_without_requests": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
                   },
@@ -1517,12 +1525,14 @@ data:
                   "runs_at_limit (lastNotNull)": 54,
                   "runs_failed (lastNotNull)": 55,
                   "runs_lost (lastNotNull)": 56,
-                  "wall_seconds (lastNotNull)": 57,
-                  "commit (lastNotNull)": 58,
-                  "level (lastNotNull)": 59,
-                  "hunt": 60,
-                  "requests_sha256 (lastNotNull)": 61,
-                  "engagement_sha256 (lastNotNull)": 62
+                  "runs_run_again (lastNotNull)": 57,
+                  "runs_without_requests (lastNotNull)": 58,
+                  "wall_seconds (lastNotNull)": 59,
+                  "commit (lastNotNull)": 60,
+                  "level (lastNotNull)": 61,
+                  "hunt": 62,
+                  "requests_sha256 (lastNotNull)": 63,
+                  "engagement_sha256 (lastNotNull)": 64
                 },
                 "renameByName": {
                   "Time (last)": "last update",
@@ -1547,6 +1557,8 @@ data:
                   "runs_at_limit (lastNotNull)": "at limit",
                   "runs_failed (lastNotNull)": "failed runs",
                   "runs_lost (lastNotNull)": "model lost",
+                  "runs_run_again (lastNotNull)": "runs run again",
+                  "runs_without_requests (lastNotNull)": "runs that sent nothing",
                   "wall_seconds (lastNotNull)": "wall",
                   "level (lastNotNull)": "telemetry",
                   "requests_sha256 (lastNotNull)": "request log sha256",
@@ -2139,7 +2151,7 @@ data:
           "type": "table",
           "id": 59,
           "title": "Agent runs ($hunt)",
-          "description": "Every agent run of the chosen hunt, in the order they ended: its stage, class and leg (a class pass's second leg is depth, a run resumed at its limit is wrapup), how it ended (ok; limit: it reached its iteration limit; lost: the model server could not be reached; error: squad reported another failure; incomplete: its log has no end; running), and what it sent.",
+          "description": "Every agent run of the chosen hunt, in the order they ended: its stage, class and leg (a class pass's second leg is depth, a run resumed at its limit is wrapup), how it ended (ok; limit: it reached its iteration limit; lost: the model server could not be reached; empty: the model answered with nothing and squad gave up, after which the harness gives the run one more, whose first attempt is the run named .first; error: squad reported another failure; incomplete: its log has no end; running), and what it sent.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -2216,6 +2228,10 @@ data:
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
                   },
+                  "run_again": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
                   "seconds": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
@@ -2274,19 +2290,21 @@ data:
                   "class (lastNotNull)": 4,
                   "leg (lastNotNull)": 5,
                   "ended (lastNotNull)": 6,
-                  "seconds (lastNotNull)": 7,
-                  "iterations (lastNotNull)": 8,
-                  "iteration_limit (lastNotNull)": 9,
-                  "tokens_in (lastNotNull)": 10,
-                  "tokens_out (lastNotNull)": 11,
-                  "requests (lastNotNull)": 12,
-                  "routes_requested (lastNotNull)": 13,
-                  "proxy_answered (lastNotNull)": 14
+                  "run_again (lastNotNull)": 7,
+                  "seconds (lastNotNull)": 8,
+                  "iterations (lastNotNull)": 9,
+                  "iteration_limit (lastNotNull)": 10,
+                  "tokens_in (lastNotNull)": 11,
+                  "tokens_out (lastNotNull)": 12,
+                  "requests (lastNotNull)": 13,
+                  "routes_requested (lastNotNull)": 14,
+                  "proxy_answered (lastNotNull)": 15
                 },
                 "renameByName": {
                   "Time (last)": "last update",
                   "ended_at (lastNotNull)": "ended at",
                   "tag": "agent run",
+                  "run_again (lastNotNull)": "run again",
                   "seconds (lastNotNull)": "time",
                   "iteration_limit (lastNotNull)": "limit",
                   "tokens_in (lastNotNull)": "tokens in",
@@ -2368,6 +2386,11 @@ data:
                             "text": "running",
                             "color": "blue",
                             "index": 5
+                          },
+                          "empty": {
+                            "text": "empty answer",
+                            "color": "red",
+                            "index": 6
                           }
                         }
                       }
