@@ -46,7 +46,10 @@ spec:
           cpu: 10m
           memory: 48Mi
         limits:
-          memory: 128Mi
+          # Same as the controller and certController. At 128Mi the webhook
+          # thrashed its own binary's page cache on Raspberry Pi nodes, whose
+          # USB disks get a 64 MB read-ahead, and never became ready.
+          memory: 256Mi
       serviceMonitor:
         enabled: true
         interval: 1m
