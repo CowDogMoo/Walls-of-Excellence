@@ -341,7 +341,7 @@ spec:
 
     serviceMonitor:
       enabled: true
-      # Chart 14+ falls back to Prometheus' global scrape settings; keep the old chart defaults.
+      # Chart 12.4.x dropped these defaults and falls back to Prometheus' global scrape settings; keep the old values.
       interval: 30s
       scrapeTimeout: 30s
 
