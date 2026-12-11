@@ -44,7 +44,7 @@ spec:
           app:
             image:
               repository: adguard/adguardhome
-              tag: v1.0.1
+              tag: v1.0.2
             env:
               TZ: America/Denver
             probes:
