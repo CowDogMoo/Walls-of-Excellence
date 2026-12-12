@@ -10,8 +10,8 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
     grafana_folder: "Bug Bounty"
-    dashboard-version: "1.9.0"
-    last-modified: "2026-12-07"
+    dashboard-version: "1.10.0"
+    last-modified: "2026-12-11"
 data:
   bug-bounty-harness.json: |
     {
@@ -323,6 +323,28 @@ data:
             "multi": false,
             "includeAll": false,
             "description": "The hunt whose agent runs and candidates are listed (engagement and UTC start, newest first)."
+          },
+          {
+            "name": "practice_engagement",
+            "label": "Practice engagement",
+            "type": "query",
+            "datasource": {
+              "type": "loki",
+              "uid": "${datasource}"
+            },
+            "query": "label_values({job=\"bbh-practice\"}, engagement)",
+            "definition": "label_values({job=\"bbh-practice\"}, engagement)",
+            "refresh": 2,
+            "sort": 1,
+            "multi": true,
+            "includeAll": true,
+            "description": "The practice engagements whose scores against an answer list the Practice scores row shows.",
+            "allValue": ".+",
+            "current": {
+              "selected": true,
+              "text": ["All"],
+              "value": ["$__all"]
+            }
           }
         ]
       },
@@ -1137,10 +1159,586 @@ data:
           }
         },
         {
+          "type": "stat",
+          "id": 62,
+          "title": "Latest hunt: evidence check",
+          "description": "What the harness itself found when it read each candidate against the record, with no model asked (harness/eval/evidence_check.py): the request a finding names against the proxy's request log, and the values its evidence quotes against what the proxy kept of the target's answers. In the record: every value that could be checked was answered by the target. Partly: some were not. Held: the request never went through the proxy, or none of the quoted values was answered; such a draft is marked held. Could not be checked: no answers kept, an answer cut at the limit, or nothing quoted to look for. Then how many quoted values were looked for and how many the target had answered. Counts only: nothing an answer said is published. Empty for a hunt from before the check.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 9,
+            "x": 0,
+            "y": 27
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(evidence_grounded|evidence_partly|evidence_held|evidence_unchecked|evidence_values_checked|evidence_values_answered)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "not checked"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "evidence_grounded"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "in the record"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "evidence_partly"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "partly"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "evidence_held"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "held"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "evidence_unchecked"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "could not be checked"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "evidence_values_checked"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "values looked for"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "evidence_values_answered"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "values the target answered"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "stat",
+          "id": 63,
+          "title": "Latest hunt: answers kept",
+          "description": "The answers of the target the proxy kept for the evidence check, as it passed them on to the agent: how many it kept whole, how many it cut at its limit for one answer, and how many it did not keep (past the hunt's limit in all, or the keeping failed). They stay in the hunt's own folder, readable by its owner only; this is the count. Empty where the engagement's rules keep none (rules.keep_answers) and for a hunt from before.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 5,
+            "x": 9,
+            "y": 27
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(answers_kept|answers_cut|answers_not_kept)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "none kept"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "answers_kept"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "kept"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "answers_cut"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "cut at the limit"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "answers_not_kept"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "not kept"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "stat",
+          "id": 64,
+          "title": "Latest hunt: changes claimed",
+          "description": "Access-control findings that say a record was changed: how many there were, for how many the changed value then stood in an answer given to another of the hunt's own accounts (or to a caller with no token, where the finding says none is needed), and for how many it did not although the record was whole. A first step that answered 200 is not a change: a finding counted as not shown carries a line to check before sending. Needs the engagement to say which own names are one account (rules.own_accounts).",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 5,
+            "x": 14,
+            "y": 27
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(effects_claimed|effects_shown|effects_not_shown)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "not checked"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "effects_claimed"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "claimed"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "effects_shown"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "shown at the other account"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "effects_not_shown"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "not shown"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "stat",
+          "id": 65,
+          "title": "Latest hunt: read as somebody else, and kept out of drafts",
+          "description": "Reads sent with a token that named an account not the hunt's (forged, signed again or found): how many reached the target, and how many the proxy held. Then the values of other people's data the drafter took out of the drafts, and the class passes that sent the target nothing and were run once more.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 5,
+            "x": 19,
+            "y": 27
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(reads_as_other|reads_held_as_other|personal_withheld|runs_run_again_idle)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "not counted"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "reads_as_other"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "read as another account"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "reads_held_as_other"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "such reads held"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "personal_withheld"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "personal values kept out"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "runs_run_again_idle"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "idle passes run again"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
           "type": "table",
           "id": 57,
           "title": "Hunts (newest first)",
-          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Passwords withheld from answers is how many password values the proxy replaced by a note of their length and make in the JSON answers it passed on, because the record they stood in was not shown to be the hunt's (passwords_withheld in the hunt's coverage report says which requests). Runs run again is how many agent runs ended because the model answered with nothing and were given one more run (from the start, or resumed for the write-up); such a run is among the failed runs only if the run after it failed too. Runs that sent nothing is how many testing runs (a class pass, its second leg, a skeptic run) sent no request at all, so tested nothing: runs_without_requests in the hunt's coverage report names them. Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered.",
+          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Passwords withheld from answers is how many password values the proxy replaced by a note of their length and make in the JSON answers it passed on, because the record they stood in was not shown to be the hunt's (passwords_withheld in the hunt's coverage report says which requests). Runs run again is how many agent runs ended because the model answered with nothing and were given one more run (from the start, or resumed for the write-up); such a run is among the failed runs only if the run after it failed too. Runs that sent nothing is how many testing runs (a class pass, its second leg, a skeptic run) sent no request at all, so tested nothing: runs_without_requests in the hunt's coverage report names them. Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered. Model settings are the temperature, whether the model reasoned first and its reply limit in this hunt (hunt.sh --temperature, --think, --max-tokens): one model at two settings is two experiments. A hunt that started from the kept map of an earlier one names it: it ran no discovery and no map of its own, and is a practice experiment, not a full hunt.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -1149,7 +1747,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 27
+            "y": 31
           },
           "targets": [
             {
@@ -1448,6 +2046,14 @@ data:
                   "passwords_withheld": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
+                  },
+                  "model_options": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "map_from": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
                   }
                 }
               }
@@ -1474,65 +2080,67 @@ data:
                   "engagement (lastNotNull)": 3,
                   "status (lastNotNull)": 4,
                   "model (lastNotNull)": 5,
-                  "candidates (lastNotNull)": 6,
-                  "held (lastNotNull)": 7,
-                  "confirmed (lastNotNull)": 8,
-                  "drafts (lastNotNull)": 9,
-                  "merged (lastNotNull)": 10,
-                  "drafts_to_check (lastNotNull)": 11,
-                  "secrets_redacted (lastNotNull)": 12,
-                  "review_real (lastNotNull)": 13,
-                  "review_false (lastNotNull)": 14,
-                  "review_duplicate (lastNotNull)": 15,
-                  "review_not_reportable (lastNotNull)": 16,
-                  "review_pending (lastNotNull)": 17,
-                  "review_precision (lastNotNull)": 18,
-                  "submitted (lastNotNull)": 19,
-                  "paid (lastNotNull)": 20,
-                  "payout_usd (lastNotNull)": 21,
-                  "sent (lastNotNull)": 22,
-                  "peak_rps (lastNotNull)": 23,
-                  "peak_rpm (lastNotNull)": 24,
-                  "max_rps (lastNotNull)": 25,
-                  "rate_ok (lastNotNull)": 26,
-                  "rate_measured (lastNotNull)": 27,
-                  "proxy_rate_limited (lastNotNull)": 28,
-                  "proxy_refused (lastNotNull)": 29,
-                  "changes_not_own (lastNotNull)": 30,
-                  "changes_as_other (lastNotNull)": 31,
-                  "changes_refused (lastNotNull)": 32,
-                  "changes_as_other_refused (lastNotNull)": 33,
-                  "changes_id_only (lastNotNull)": 34,
-                  "changes_unlisted_took_effect (lastNotNull)": 35,
-                  "changes_held_id (lastNotNull)": 36,
-                  "changes_held_unlisted (lastNotNull)": 37,
-                  "changes_held_name (lastNotNull)": 38,
-                  "changes_held_session (lastNotNull)": 39,
-                  "changes_held_account (lastNotNull)": 40,
-                  "changes_held_file (lastNotNull)": 41,
-                  "changes_held_added (lastNotNull)": 42,
-                  "changes_held_dialog (lastNotNull)": 43,
-                  "changes_held_read (lastNotNull)": 44,
-                  "records_read_not_own (lastNotNull)": 45,
-                  "changes_selected_unknown (lastNotNull)": 46,
-                  "changes_selected_took_effect (lastNotNull)": 47,
-                  "records_made (lastNotNull)": 48,
-                  "pulls_cut (lastNotNull)": 49,
-                  "pull_bytes_withheld (lastNotNull)": 50,
-                  "passwords_withheld (lastNotNull)": 51,
-                  "route_coverage (lastNotNull)": 52,
-                  "agent_runs (lastNotNull)": 53,
-                  "runs_at_limit (lastNotNull)": 54,
-                  "runs_failed (lastNotNull)": 55,
-                  "runs_lost (lastNotNull)": 56,
-                  "runs_run_again (lastNotNull)": 57,
-                  "runs_without_requests (lastNotNull)": 58,
-                  "wall_seconds (lastNotNull)": 59,
-                  "commit (lastNotNull)": 60,
-                  "level (lastNotNull)": 61,
-                  "hunt": 62,
-                  "requests_sha256 (lastNotNull)": 63,
-                  "engagement_sha256 (lastNotNull)": 64
+                  "model_options (lastNotNull)": 6,
+                  "map_from (lastNotNull)": 7,
+                  "candidates (lastNotNull)": 8,
+                  "held (lastNotNull)": 9,
+                  "confirmed (lastNotNull)": 10,
+                  "drafts (lastNotNull)": 11,
+                  "merged (lastNotNull)": 12,
+                  "drafts_to_check (lastNotNull)": 13,
+                  "secrets_redacted (lastNotNull)": 14,
+                  "review_real (lastNotNull)": 15,
+                  "review_false (lastNotNull)": 16,
+                  "review_duplicate (lastNotNull)": 17,
+                  "review_not_reportable (lastNotNull)": 18,
+                  "review_pending (lastNotNull)": 19,
+                  "review_precision (lastNotNull)": 20,
+                  "submitted (lastNotNull)": 21,
+                  "paid (lastNotNull)": 22,
+                  "payout_usd (lastNotNull)": 23,
+                  "sent (lastNotNull)": 24,
+                  "peak_rps (lastNotNull)": 25,
+                  "peak_rpm (lastNotNull)": 26,
+                  "max_rps (lastNotNull)": 27,
+                  "rate_ok (lastNotNull)": 28,
+                  "rate_measured (lastNotNull)": 29,
+                  "proxy_rate_limited (lastNotNull)": 30,
+                  "proxy_refused (lastNotNull)": 31,
+                  "changes_not_own (lastNotNull)": 32,
+                  "changes_as_other (lastNotNull)": 33,
+                  "changes_refused (lastNotNull)": 34,
+                  "changes_as_other_refused (lastNotNull)": 35,
+                  "changes_id_only (lastNotNull)": 36,
+                  "changes_unlisted_took_effect (lastNotNull)": 37,
+                  "changes_held_id (lastNotNull)": 38,
+                  "changes_held_unlisted (lastNotNull)": 39,
+                  "changes_held_name (lastNotNull)": 40,
+                  "changes_held_session (lastNotNull)": 41,
+                  "changes_held_account (lastNotNull)": 42,
+                  "changes_held_file (lastNotNull)": 43,
+                  "changes_held_added (lastNotNull)": 44,
+                  "changes_held_dialog (lastNotNull)": 45,
+                  "changes_held_read (lastNotNull)": 46,
+                  "records_read_not_own (lastNotNull)": 47,
+                  "changes_selected_unknown (lastNotNull)": 48,
+                  "changes_selected_took_effect (lastNotNull)": 49,
+                  "records_made (lastNotNull)": 50,
+                  "pulls_cut (lastNotNull)": 51,
+                  "pull_bytes_withheld (lastNotNull)": 52,
+                  "passwords_withheld (lastNotNull)": 53,
+                  "route_coverage (lastNotNull)": 54,
+                  "agent_runs (lastNotNull)": 55,
+                  "runs_at_limit (lastNotNull)": 56,
+                  "runs_failed (lastNotNull)": 57,
+                  "runs_lost (lastNotNull)": 58,
+                  "runs_run_again (lastNotNull)": 59,
+                  "runs_without_requests (lastNotNull)": 60,
+                  "wall_seconds (lastNotNull)": 61,
+                  "commit (lastNotNull)": 62,
+                  "level (lastNotNull)": 63,
+                  "hunt": 64,
+                  "requests_sha256 (lastNotNull)": 65,
+                  "engagement_sha256 (lastNotNull)": 66
                 },
                 "renameByName": {
                   "Time (last)": "last update",
@@ -1589,7 +2197,9 @@ data:
                   "changes_held_dialog (lastNotNull)": "held: carries a dialog script",
                   "changes_held_read (lastNotNull)": "held: one more record of others",
                   "records_read_not_own (lastNotNull)": "records read, not shown own",
-                  "passwords_withheld (lastNotNull)": "passwords withheld from answers"
+                  "passwords_withheld (lastNotNull)": "passwords withheld from answers",
+                  "model_options (lastNotNull)": "model settings",
+                  "map_from (lastNotNull)": "started from the map of"
                 }
               }
             }
@@ -1972,6 +2582,464 @@ data:
         },
         {
           "type": "table",
+          "id": 66,
+          "title": "Evidence check and model settings, by hunt (newest first)",
+          "description": "One row per hunt, newest start first: the model and its settings, then what the harness's own evidence check found (in the record, partly, held, could not be checked; quoted values looked for and answered; answers the proxy kept, cut, did not keep; changes claimed, shown at the other account, not shown). Then counts the hunts table has no room for: reads sent as another account and those held, values of other people's data kept out of the drafts, idle passes run again, candidates carried from a kept map, the target's answers by status, the requests the harness sent itself for the worklists, and the object routes the client's scripts name: listed, asked with a value, answered. Counts only. A cell is empty for a hunt from before that count was made.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 39
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-hunt\", row=\"hunt\", engagement=~\"$hunt_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1000,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Time",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "hunt": {
+                    "operation": "groupby",
+                    "aggregations": []
+                  },
+                  "Time": {
+                    "operation": "aggregate",
+                    "aggregations": ["last"]
+                  },
+                  "started_at": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "name": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "engagement": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_options": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_temperature": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_think": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_max_tokens": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "map_from": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "evidence_grounded": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "evidence_partly": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "evidence_held": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "evidence_unchecked": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "evidence_values_checked": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "evidence_values_answered": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "answers_kept": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "answers_cut": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "answers_not_kept": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "effects_claimed": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "effects_shown": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "effects_not_shown": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "reads_as_other": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "reads_held_as_other": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "personal_withheld": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "runs_run_again_idle": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "candidates_carried": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "sent_2xx": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "sent_4xx": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "sent_5xx": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "worklist_requests": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "client_object_routes": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "client_object_routes_asked": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "client_object_routes_answered": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "started_at (lastNotNull)",
+                    "desc": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {},
+                "indexByName": {
+                  "Time (last)": 0,
+                  "started_at (lastNotNull)": 1,
+                  "name (lastNotNull)": 2,
+                  "engagement (lastNotNull)": 3,
+                  "model (lastNotNull)": 4,
+                  "model_options (lastNotNull)": 5,
+                  "model_temperature (lastNotNull)": 6,
+                  "model_think (lastNotNull)": 7,
+                  "model_max_tokens (lastNotNull)": 8,
+                  "map_from (lastNotNull)": 9,
+                  "evidence_grounded (lastNotNull)": 10,
+                  "evidence_partly (lastNotNull)": 11,
+                  "evidence_held (lastNotNull)": 12,
+                  "evidence_unchecked (lastNotNull)": 13,
+                  "evidence_values_checked (lastNotNull)": 14,
+                  "evidence_values_answered (lastNotNull)": 15,
+                  "answers_kept (lastNotNull)": 16,
+                  "answers_cut (lastNotNull)": 17,
+                  "answers_not_kept (lastNotNull)": 18,
+                  "effects_claimed (lastNotNull)": 19,
+                  "effects_shown (lastNotNull)": 20,
+                  "effects_not_shown (lastNotNull)": 21,
+                  "reads_as_other (lastNotNull)": 22,
+                  "reads_held_as_other (lastNotNull)": 23,
+                  "personal_withheld (lastNotNull)": 24,
+                  "runs_run_again_idle (lastNotNull)": 25,
+                  "candidates_carried (lastNotNull)": 26,
+                  "sent_2xx (lastNotNull)": 27,
+                  "sent_4xx (lastNotNull)": 28,
+                  "sent_5xx (lastNotNull)": 29,
+                  "worklist_requests (lastNotNull)": 30,
+                  "client_object_routes (lastNotNull)": 31,
+                  "client_object_routes_asked (lastNotNull)": 32,
+                  "client_object_routes_answered (lastNotNull)": 33,
+                  "hunt": 34
+                },
+                "renameByName": {
+                  "Time (last)": "last update",
+                  "started_at (lastNotNull)": "started",
+                  "name (lastNotNull)": "run",
+                  "engagement (lastNotNull)": "engagement",
+                  "model (lastNotNull)": "model",
+                  "model_options (lastNotNull)": "model settings",
+                  "model_temperature (lastNotNull)": "temperature",
+                  "model_think (lastNotNull)": "reasons first",
+                  "model_max_tokens (lastNotNull)": "reply limit",
+                  "map_from (lastNotNull)": "started from the map of",
+                  "evidence_grounded (lastNotNull)": "in the record",
+                  "evidence_partly (lastNotNull)": "partly",
+                  "evidence_held (lastNotNull)": "held",
+                  "evidence_unchecked (lastNotNull)": "could not be checked",
+                  "evidence_values_checked (lastNotNull)": "values looked for",
+                  "evidence_values_answered (lastNotNull)": "values answered",
+                  "answers_kept (lastNotNull)": "answers kept",
+                  "answers_cut (lastNotNull)": "answers cut",
+                  "answers_not_kept (lastNotNull)": "answers not kept",
+                  "effects_claimed (lastNotNull)": "changes claimed",
+                  "effects_shown (lastNotNull)": "shown at the other account",
+                  "effects_not_shown (lastNotNull)": "not shown",
+                  "reads_as_other (lastNotNull)": "read as another account",
+                  "reads_held_as_other (lastNotNull)": "such reads held",
+                  "personal_withheld (lastNotNull)": "personal values kept out",
+                  "runs_run_again_idle (lastNotNull)": "idle passes run again",
+                  "candidates_carried (lastNotNull)": "candidates carried from the map",
+                  "sent_2xx (lastNotNull)": "answers 2xx",
+                  "sent_4xx (lastNotNull)": "answers 4xx",
+                  "sent_5xx (lastNotNull)": "answers 5xx",
+                  "worklist_requests (lastNotNull)": "worklist requests",
+                  "client_object_routes (lastNotNull)": "object routes named by the client",
+                  "client_object_routes_asked (lastNotNull)": "asked with a value",
+                  "client_object_routes_answered (lastNotNull)": "answered as a route"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "held"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "not shown"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "read as another account"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "partly"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "answers not kept"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "table",
           "id": 58,
           "title": "Hunt steps (newest first)",
           "description": "Each step of each hunt as it happened: the hunt starting, every agent run starting and ending (with its exit status and seconds), and the hunt finishing, with the candidates recorded, findings confirmed and requests sent up to then. A hunt whose newest step is not finished is still running.",
@@ -1983,7 +3051,7 @@ data:
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 35
+            "y": 47
           },
           "targets": [
             {
@@ -2160,7 +3228,7 @@ data:
             "h": 12,
             "w": 14,
             "x": 0,
-            "y": 44
+            "y": 56
           },
           "targets": [
             {
@@ -2420,7 +3488,7 @@ data:
             "h": 12,
             "w": 10,
             "x": 14,
-            "y": 44
+            "y": 56
           },
           "targets": [
             {
@@ -2695,6 +3763,1328 @@ data:
         },
         {
           "type": "row",
+          "title": "Practice scores: found of each answer list ($practice_engagement)",
+          "collapsed": false,
+          "id": 67,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 68
+          },
+          "panels": []
+        },
+        {
+          "type": "stat",
+          "id": 68,
+          "title": "Latest practice score: found of what was open",
+          "description": "The newest practice hunt set against its lab's answer list by harness/eval/hunt_score.py and published by harness/eval/publish_practice.py: the entries of the list open to that hunt under its rules, how many it recorded, how many the skeptic confirmed and how many reached a draft, and the drafted share of the open. Then the same where a pass of the entry's class ran: what the hunt could have found as it was run.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 13,
+            "x": 0,
+            "y": 69
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-practice\", row=\"score\", engagement=~\"$practice_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(entries_open|recorded|confirmed|drafted|found_ratio|open_where_a_pass_ran|drafted_where_a_pass_ran|found_ratio_where_a_pass_ran)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "no score yet"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "entries_open"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "open"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "recorded"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "recorded"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "confirmed"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "confirmed"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "drafted"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "drafted"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "found_ratio"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "found of open"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "open_where_a_pass_ran"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "open, pass ran"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "drafted_where_a_pass_ran"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "drafted, pass ran"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "found_ratio_where_a_pass_ran"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "found, pass ran"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "stat",
+          "id": 69,
+          "title": "Latest practice score: why the rest was missed",
+          "description": "The open entries the newest scored hunt did not draft, by cause: never requested (no request reached the entry's routes), held (the proxy answered every request to them), only errors (the target answered nothing but errors), nothing recorded (the target answered and no candidate was recorded), rejected by the skeptic, confirmed and not drafted. Then the drafts that fit no entry of the list: real findings the list lacks or false ones, which a person's review tells apart.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 11,
+            "x": 13,
+            "y": 69
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-practice\", row=\"score\", engagement=~\"$practice_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "/^(missed_never_requested|missed_held_by_the_proxy|missed_only_errors|missed_nothing_recorded|missed_rejected|missed_not_drafted|drafts_matching_no_entry)$/",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "wideLayout": true,
+            "showPercentChange": false,
+            "percentChangeColorMode": "standard"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "no score yet"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "missed_never_requested"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "never requested"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "missed_held_by_the_proxy"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "held by the proxy"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "missed_only_errors"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "only errors"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "missed_nothing_recorded"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "nothing recorded"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "missed_rejected"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "rejected"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "missed_not_drafted"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "not drafted"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "drafts_matching_no_entry"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "drafts on no entry"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "table",
+          "id": 70,
+          "title": "Practice scores (newest first)",
+          "description": "One row per scored practice hunt, newest start first: the batch and run it was, the answer list and its revision, the model and its settings (temperature, whether it reasoned first, its reply limit), the commit, how many classes ran, then found of open in all and where a pass of the entry's class ran, the misses by cause, the candidates and the drafts. A hunt scored again against a changed list shows its newest score. A private list is one kept outside the repository (an application the harness is not tuned on): its entries are counted here and never named. A line carries its hunt's end as its time; a kept batch published later appears once Loki has flushed it, which has taken up to two hours.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 24,
+            "x": 0,
+            "y": 73
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-practice\", row=\"score\", engagement=~\"$practice_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 1000,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Time",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "record_id": {
+                    "operation": "groupby",
+                    "aggregations": []
+                  },
+                  "Time": {
+                    "operation": "aggregate",
+                    "aggregations": ["last"]
+                  },
+                  "started_at": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "label": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "target": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_options": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "commit": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "classes_run": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "entries_open": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "recorded": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "confirmed": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "drafted": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "found_ratio": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "open_where_a_pass_ran": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "drafted_where_a_pass_ran": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "found_ratio_where_a_pass_ran": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_never_requested": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_held_by_the_proxy": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_only_errors": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_nothing_recorded": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_rejected": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_not_drafted": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_no_route": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_not_judged": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_restated": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_where_no_pass_ran": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "missed_where_the_pass_sent_nothing": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "candidates": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "candidates_confirmed": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "drafts": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "drafts_matching_no_entry": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "left_out": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "key_rev": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "key_private": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "status": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_temperature": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_think": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_max_tokens": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "hunt": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "started_at (lastNotNull)",
+                    "desc": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "record_id": true
+                },
+                "indexByName": {
+                  "Time (last)": 0,
+                  "started_at (lastNotNull)": 1,
+                  "label (lastNotNull)": 2,
+                  "target (lastNotNull)": 3,
+                  "model (lastNotNull)": 4,
+                  "model_options (lastNotNull)": 5,
+                  "commit (lastNotNull)": 6,
+                  "classes_run (lastNotNull)": 7,
+                  "entries_open (lastNotNull)": 8,
+                  "recorded (lastNotNull)": 9,
+                  "confirmed (lastNotNull)": 10,
+                  "drafted (lastNotNull)": 11,
+                  "found_ratio (lastNotNull)": 12,
+                  "open_where_a_pass_ran (lastNotNull)": 13,
+                  "drafted_where_a_pass_ran (lastNotNull)": 14,
+                  "found_ratio_where_a_pass_ran (lastNotNull)": 15,
+                  "missed (lastNotNull)": 16,
+                  "missed_never_requested (lastNotNull)": 17,
+                  "missed_held_by_the_proxy (lastNotNull)": 18,
+                  "missed_only_errors (lastNotNull)": 19,
+                  "missed_nothing_recorded (lastNotNull)": 20,
+                  "missed_rejected (lastNotNull)": 21,
+                  "missed_not_drafted (lastNotNull)": 22,
+                  "missed_no_route (lastNotNull)": 23,
+                  "missed_not_judged (lastNotNull)": 24,
+                  "missed_restated (lastNotNull)": 25,
+                  "missed_where_no_pass_ran (lastNotNull)": 26,
+                  "missed_where_the_pass_sent_nothing (lastNotNull)": 27,
+                  "candidates (lastNotNull)": 28,
+                  "candidates_confirmed (lastNotNull)": 29,
+                  "drafts (lastNotNull)": 30,
+                  "drafts_matching_no_entry (lastNotNull)": 31,
+                  "left_out (lastNotNull)": 32,
+                  "key_rev (lastNotNull)": 33,
+                  "key_private (lastNotNull)": 34,
+                  "status (lastNotNull)": 35,
+                  "model_temperature (lastNotNull)": 36,
+                  "model_think (lastNotNull)": 37,
+                  "model_max_tokens (lastNotNull)": 38,
+                  "hunt (lastNotNull)": 39,
+                  "record_id": 40
+                },
+                "renameByName": {
+                  "Time (last)": "published",
+                  "started_at (lastNotNull)": "started",
+                  "label (lastNotNull)": "batch / run",
+                  "target (lastNotNull)": "answer list",
+                  "model (lastNotNull)": "model",
+                  "model_options (lastNotNull)": "model settings",
+                  "commit (lastNotNull)": "commit",
+                  "classes_run (lastNotNull)": "classes run",
+                  "entries_open (lastNotNull)": "open",
+                  "recorded (lastNotNull)": "recorded",
+                  "confirmed (lastNotNull)": "confirmed",
+                  "drafted (lastNotNull)": "drafted",
+                  "found_ratio (lastNotNull)": "found of open",
+                  "open_where_a_pass_ran (lastNotNull)": "open, pass ran",
+                  "drafted_where_a_pass_ran (lastNotNull)": "drafted, pass ran",
+                  "found_ratio_where_a_pass_ran (lastNotNull)": "found, pass ran",
+                  "missed (lastNotNull)": "missed",
+                  "missed_never_requested (lastNotNull)": "never requested",
+                  "missed_held_by_the_proxy (lastNotNull)": "held by the proxy",
+                  "missed_only_errors (lastNotNull)": "only errors",
+                  "missed_nothing_recorded (lastNotNull)": "nothing recorded",
+                  "missed_rejected (lastNotNull)": "rejected by the skeptic",
+                  "missed_not_drafted (lastNotNull)": "confirmed, not drafted",
+                  "missed_no_route (lastNotNull)": "entry names no route",
+                  "missed_not_judged (lastNotNull)": "not judged",
+                  "missed_restated (lastNotNull)": "confirmed as another entry",
+                  "missed_where_no_pass_ran (lastNotNull)": "missed, no pass ran",
+                  "missed_where_the_pass_sent_nothing (lastNotNull)": "missed, pass sent nothing",
+                  "candidates (lastNotNull)": "candidates",
+                  "candidates_confirmed (lastNotNull)": "candidates confirmed",
+                  "drafts (lastNotNull)": "drafts",
+                  "drafts_matching_no_entry (lastNotNull)": "drafts on no entry",
+                  "left_out (lastNotNull)": "left out by the rules",
+                  "key_rev (lastNotNull)": "list revision",
+                  "key_private (lastNotNull)": "private list",
+                  "status (lastNotNull)": "hunt status",
+                  "model_temperature (lastNotNull)": "temperature",
+                  "model_think (lastNotNull)": "reasons first",
+                  "model_max_tokens (lastNotNull)": "reply limit",
+                  "hunt (lastNotNull)": "hunt"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "found of open"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "found, pass ran"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "private list"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "true": {
+                            "text": "private",
+                            "color": "blue",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "repository",
+                            "color": "text",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "timeseries",
+          "id": 71,
+          "title": "Found of the open entries, by answer list, model and settings",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "description": "One point per scored practice hunt: the share of the answer list's open entries it drafted, at the time the hunt ended, one line for each answer list, model and settings (a model at two settings is two lines). A hunt of a few classes has the whole list's open entries as its base: read the table's 'found, pass ran' beside it.",
+          "gridPos": {
+            "h": 9,
+            "w": 10,
+            "x": 0,
+            "y": 82
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "queryType": "range",
+              "legendFormat": "{{target}} · {{model}} · {{model_options}}",
+              "expr": "max_over_time({job=\"bbh-practice\", row=\"score\", engagement=~\"$practice_engagement\"} | json | found_ratio!=\"\" | unwrap found_ratio | __error__=\"\" [$__auto]) by (target, model, model_options)"
+            }
+          ],
+          "maxDataPoints": 6000,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "pointSize": 7,
+                "showPoints": "always",
+                "spanNulls": true,
+                "fillOpacity": 0,
+                "axisSoftMin": 0,
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "max": 1,
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "table",
+          "id": 72,
+          "title": "Practice scores by class (newest first)",
+          "description": "One row per class of a scored practice hunt: the entries of that class open to the hunt, how many it recorded, confirmed and drafted, and what the class's pass did (none ran, it sent the target nothing, or it sent requests: how many in its first run and in its second leg).",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 14,
+            "x": 10,
+            "y": 82
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-practice\", row=\"class\", engagement=~\"$practice_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 2000,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Time",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "record_id": {
+                    "operation": "groupby",
+                    "aggregations": []
+                  },
+                  "Time": {
+                    "operation": "aggregate",
+                    "aggregations": ["last"]
+                  },
+                  "started_at": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "label": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "target": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "class": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "open": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "recorded": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "confirmed": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "drafted": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "found_ratio": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "pass": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "pass_requests": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "pass_second_leg_requests": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_options": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "started_at (lastNotNull)",
+                    "desc": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "record_id": true
+                },
+                "indexByName": {
+                  "Time (last)": 0,
+                  "started_at (lastNotNull)": 1,
+                  "label (lastNotNull)": 2,
+                  "target (lastNotNull)": 3,
+                  "class (lastNotNull)": 4,
+                  "open (lastNotNull)": 5,
+                  "recorded (lastNotNull)": 6,
+                  "confirmed (lastNotNull)": 7,
+                  "drafted (lastNotNull)": 8,
+                  "found_ratio (lastNotNull)": 9,
+                  "pass (lastNotNull)": 10,
+                  "pass_requests (lastNotNull)": 11,
+                  "pass_second_leg_requests (lastNotNull)": 12,
+                  "model (lastNotNull)": 13,
+                  "model_options (lastNotNull)": 14,
+                  "record_id": 15
+                },
+                "renameByName": {
+                  "Time (last)": "published",
+                  "started_at (lastNotNull)": "started",
+                  "label (lastNotNull)": "batch / run",
+                  "target (lastNotNull)": "answer list",
+                  "class (lastNotNull)": "class",
+                  "open (lastNotNull)": "open",
+                  "recorded (lastNotNull)": "recorded",
+                  "confirmed (lastNotNull)": "confirmed",
+                  "drafted (lastNotNull)": "drafted",
+                  "found_ratio (lastNotNull)": "found of open",
+                  "pass (lastNotNull)": "its pass",
+                  "pass_requests (lastNotNull)": "requests",
+                  "pass_second_leg_requests (lastNotNull)": "second leg",
+                  "model (lastNotNull)": "model",
+                  "model_options (lastNotNull)": "model settings"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "found of open"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "table",
+          "id": 73,
+          "title": "Answer-list entries: how far each got, and why not further (newest first)",
+          "description": "One row per entry of the answer list open to a scored practice hunt: its class and severity, how far it got (drafted, confirmed, recorded or missed) and, for one not drafted, the cause hunt_score.py gives, with how many requests reached its routes and how many of them the proxy answered. The entry's id is shown for a list in the repository; for a private list it is left out, and the row is the class's first, second or third entry. Filter the columns to read one hunt, one class or one cause.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 24,
+            "x": 0,
+            "y": 91
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{job=\"bbh-practice\", row=\"entry\", engagement=~\"$practice_engagement\"} | json",
+              "queryType": "range",
+              "maxLines": 5000,
+              "direction": "backward"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Time",
+                    "desc": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "record_id": {
+                    "operation": "groupby",
+                    "aggregations": []
+                  },
+                  "Time": {
+                    "operation": "aggregate",
+                    "aggregations": ["last"]
+                  },
+                  "started_at": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "label": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "target": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "class": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "entry": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "severity": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "stage": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "cause": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "requests": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "answered_by_proxy": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "class_pass": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "model_options": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "key_private": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "started_at (lastNotNull)",
+                    "desc": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "record_id": true
+                },
+                "indexByName": {
+                  "Time (last)": 0,
+                  "started_at (lastNotNull)": 1,
+                  "label (lastNotNull)": 2,
+                  "target (lastNotNull)": 3,
+                  "class (lastNotNull)": 4,
+                  "entry (lastNotNull)": 5,
+                  "severity (lastNotNull)": 6,
+                  "stage (lastNotNull)": 7,
+                  "cause (lastNotNull)": 8,
+                  "requests (lastNotNull)": 9,
+                  "answered_by_proxy (lastNotNull)": 10,
+                  "class_pass (lastNotNull)": 11,
+                  "model (lastNotNull)": 12,
+                  "model_options (lastNotNull)": 13,
+                  "key_private (lastNotNull)": 14,
+                  "record_id": 15
+                },
+                "renameByName": {
+                  "Time (last)": "published",
+                  "started_at (lastNotNull)": "started",
+                  "label (lastNotNull)": "batch / run",
+                  "target (lastNotNull)": "answer list",
+                  "class (lastNotNull)": "class",
+                  "entry (lastNotNull)": "entry",
+                  "severity (lastNotNull)": "severity",
+                  "stage (lastNotNull)": "how far it got",
+                  "cause (lastNotNull)": "why not further",
+                  "requests (lastNotNull)": "requests to its routes",
+                  "answered_by_proxy (lastNotNull)": "answered by the proxy",
+                  "class_pass (lastNotNull)": "its class's pass",
+                  "model (lastNotNull)": "model",
+                  "model_options (lastNotNull)": "model settings",
+                  "key_private (lastNotNull)": "private list"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "how far it got"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "drafted": {
+                            "text": "drafted",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "confirmed": {
+                            "text": "confirmed, not drafted",
+                            "color": "yellow",
+                            "index": 1
+                          },
+                          "recorded": {
+                            "text": "recorded, not confirmed",
+                            "color": "orange",
+                            "index": 2
+                          },
+                          "missed": {
+                            "text": "missed",
+                            "color": "red",
+                            "index": 3
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "private list"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "true": {
+                            "text": "private",
+                            "color": "blue",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "repository",
+                            "color": "text",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "row",
           "title": "Latest run against the previous run ($cmp_lab · $cmp_arm · $cmp_kind)",
           "collapsed": false,
           "id": 2,
@@ -2702,7 +5092,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 56
+            "y": 100
           },
           "panels": []
         },
@@ -2719,7 +5109,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 0,
-            "y": 57
+            "y": 101
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2815,7 +5205,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 3,
-            "y": 57
+            "y": 101
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2903,7 +5293,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 6,
-            "y": 57
+            "y": 101
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -2999,7 +5389,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 9,
-            "y": 57
+            "y": 101
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3095,7 +5485,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 12,
-            "y": 57
+            "y": 101
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3187,7 +5577,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 15,
-            "y": 57
+            "y": 101
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3294,7 +5684,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 18,
-            "y": 57
+            "y": 101
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3382,7 +5772,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 21,
-            "y": 57
+            "y": 101
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3466,7 +5856,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 61
+            "y": 105
           },
           "panels": []
         },
@@ -3483,7 +5873,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 0,
-            "y": 62
+            "y": 106
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3583,7 +5973,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 3,
-            "y": 62
+            "y": 106
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3675,7 +6065,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 6,
-            "y": 62
+            "y": 106
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3775,7 +6165,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 9,
-            "y": 62
+            "y": 106
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3875,7 +6265,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 12,
-            "y": 62
+            "y": 106
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -3971,7 +6361,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 15,
-            "y": 62
+            "y": 106
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -4082,7 +6472,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 18,
-            "y": 62
+            "y": 106
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -4174,7 +6564,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 21,
-            "y": 62
+            "y": 106
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -4262,7 +6652,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 66
+            "y": 110
           },
           "panels": []
         },
@@ -4279,7 +6669,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 67
+            "y": 111
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -4367,7 +6757,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 67
+            "y": 111
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -4459,7 +6849,7 @@ data:
             "h": 4,
             "w": 10,
             "x": 8,
-            "y": 67
+            "y": 111
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -4597,7 +6987,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 18,
-            "y": 67
+            "y": 111
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -4685,7 +7075,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 21,
-            "y": 67
+            "y": 111
           },
           "timeFrom": "30d",
           "hideTimeOverride": true,
@@ -4777,7 +7167,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 71
+            "y": 115
           },
           "targets": [
             {
@@ -4840,7 +7230,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 71
+            "y": 115
           },
           "targets": [
             {
@@ -4903,7 +7293,7 @@ data:
             "h": 12,
             "w": 24,
             "x": 0,
-            "y": 79
+            "y": 123
           },
           "targets": [
             {
@@ -5087,7 +7477,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 91
+            "y": 135
           },
           "panels": []
         },
@@ -5104,7 +7494,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 92
+            "y": 136
           },
           "targets": [
             {
@@ -5184,7 +7574,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 92
+            "y": 136
           },
           "targets": [
             {
@@ -5247,7 +7637,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 100
+            "y": 144
           },
           "targets": [
             {
@@ -5308,7 +7698,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 100
+            "y": 144
           },
           "targets": [
             {
@@ -5371,7 +7761,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 108
+            "y": 152
           },
           "targets": [
             {
@@ -5434,7 +7824,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 108
+            "y": 152
           },
           "targets": [
             {
@@ -5495,7 +7885,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 116
+            "y": 160
           },
           "targets": [
             {
@@ -5556,7 +7946,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 116
+            "y": 160
           },
           "targets": [
             {
@@ -5613,7 +8003,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 124
+            "y": 168
           },
           "panels": []
         },
@@ -5629,7 +8019,7 @@ data:
             "h": 14,
             "w": 24,
             "x": 0,
-            "y": 125
+            "y": 169
           },
           "targets": [
             {
@@ -5971,7 +8361,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 139
+            "y": 183
           },
           "panels": []
         },
@@ -5988,7 +8378,7 @@ data:
             "h": 14,
             "w": 24,
             "x": 0,
-            "y": 140
+            "y": 184
           },
           "targets": [
             {
@@ -6027,7 +8417,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 154
+            "y": 198
           },
           "targets": [
             {
@@ -6260,7 +8650,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 161
+            "y": 205
           },
           "timeFrom": "14d",
           "targets": [
@@ -6321,7 +8711,7 @@ data:
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 169
+            "y": 213
           },
           "targets": [
             {
@@ -6374,7 +8764,7 @@ data:
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 169
+            "y": 213
           },
           "targets": [
             {
@@ -6472,7 +8862,7 @@ data:
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 169
+            "y": 213
           },
           "targets": [
             {
@@ -6571,7 +8961,7 @@ data:
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 177
+            "y": 221
           },
           "targets": [
             {
@@ -6723,7 +9113,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 187
+            "y": 231
           },
           "maxDataPoints": 6000,
           "targets": [
@@ -6784,7 +9174,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 187
+            "y": 231
           },
           "maxDataPoints": 6000,
           "targets": [
