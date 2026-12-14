@@ -8640,8 +8640,8 @@ data:
         {
           "type": "table",
           "id": 43,
-          "title": "Traces ($run)",
-          "description": "Every agent run of the run as a trace in Tempo, found by the bbh.run_id resource attribute run_eval.sh gives squad's exporter (TraceQL { resource.bbh.run_id = \"$run\" }). Open a trace for its waterfall: squad.run, then a `chat <model>` span per model turn with its `tool.<Name>` spans under it. Spans carry names, timing, sizes, token counts and errors, never assistant text, tool arguments or tool output. The table searches the last 14 days (the trace retention), not the dashboard's range (while that range is a relative one): Tempo keeps traces for 14 days and allows a search of up to 15, so the 14-day window never hits that cap. So a run older than 14 days lists none, as its agent events above are gone too. The Harness column is the program that ran the agent and sent the trace (the trace's service.name: squad). A hunt sends no traces, so a hunt chosen as the run lists none here; its agents' turns and tool calls are in the tables above.",
+          "title": "Traces",
+          "description": "Recent agent runs from every harness run as traces in Tempo, found by the bbh.run_id resource attribute run_eval.sh gives squad's exporter (TraceQL `{ resource.bbh.run_id != \"\" && name = rootName } | select(resource.bbh.run_id, resource.bbh.lab, resource.bbh.instance, resource.bbh.stage)`), one row per trace with its Run, Lab, Instance and Stage columns so each trace ties back to its run. Open a Span ID for its trace's waterfall: squad.run, then a `chat <model>` span per model turn with its `tool.<Name>` spans under it. Spans carry names, timing, sizes, token counts and errors, never assistant text, tool arguments or tool output. The table searches the last 14 days (the trace retention), not the dashboard's range (while that range is a relative one): Tempo keeps traces for 14 days and allows a search of up to 15, so the 14-day window never hits that cap. The Harness column is the program that ran the agent and sent the trace (the trace's service.name: squad). Hunts send no traces; their agents' turns and tool calls are in the tables above.",
           "datasource": {
             "type": "tempo",
             "uid": "${tempo}"
@@ -8661,9 +8661,39 @@ data:
                 "uid": "${tempo}"
               },
               "queryType": "traceql",
-              "query": "{ resource.bbh.run_id = \"$run\" }",
+              "query": "{ resource.bbh.run_id != \"\" && name = rootName } | select(resource.bbh.run_id, resource.bbh.lab, resource.bbh.instance, resource.bbh.stage)",
               "limit": 50,
-              "tableType": "traces"
+              "spss": 1,
+              "tableType": "spans"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Name": true
+                },
+                "indexByName": {
+                  "Start time": 0,
+                  "bbh.run_id": 1,
+                  "bbh.lab": 2,
+                  "bbh.instance": 3,
+                  "bbh.stage": 4,
+                  "Trace Service": 5,
+                  "Trace Name": 6,
+                  "Span ID": 7,
+                  "Duration": 8
+                },
+                "renameByName": {
+                  "bbh.run_id": "Run",
+                  "bbh.lab": "Lab",
+                  "bbh.instance": "Instance",
+                  "bbh.stage": "Stage",
+                  "Trace Service": "Harness",
+                  "Trace Name": "Name"
+                }
+              }
             }
           ],
           "options": {
@@ -8687,12 +8717,24 @@ data:
               {
                 "matcher": {
                   "id": "byRegexp",
-                  "options": "/^(traceService|Service)$/"
+                  "options": "/^(traceService|Trace Service|Service)$/"
                 },
                 "properties": [
                   {
                     "id": "displayName",
                     "value": "Harness"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "traceIdHidden"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hidden",
+                    "value": true
                   }
                 ]
               }
