@@ -2039,6 +2039,18 @@ data:
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
                   },
+                  "changes_held_shared": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_unmarked": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "changes_held_limit": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
                   "records_read_not_own": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
@@ -2121,26 +2133,29 @@ data:
                   "changes_held_added (lastNotNull)": 44,
                   "changes_held_dialog (lastNotNull)": 45,
                   "changes_held_read (lastNotNull)": 46,
-                  "records_read_not_own (lastNotNull)": 47,
-                  "changes_selected_unknown (lastNotNull)": 48,
-                  "changes_selected_took_effect (lastNotNull)": 49,
-                  "records_made (lastNotNull)": 50,
-                  "pulls_cut (lastNotNull)": 51,
-                  "pull_bytes_withheld (lastNotNull)": 52,
-                  "passwords_withheld (lastNotNull)": 53,
-                  "route_coverage (lastNotNull)": 54,
-                  "agent_runs (lastNotNull)": 55,
-                  "runs_at_limit (lastNotNull)": 56,
-                  "runs_failed (lastNotNull)": 57,
-                  "runs_lost (lastNotNull)": 58,
-                  "runs_run_again (lastNotNull)": 59,
-                  "runs_without_requests (lastNotNull)": 60,
-                  "wall_seconds (lastNotNull)": 61,
-                  "commit (lastNotNull)": 62,
-                  "level (lastNotNull)": 63,
-                  "hunt": 64,
-                  "requests_sha256 (lastNotNull)": 65,
-                  "engagement_sha256 (lastNotNull)": 66
+                  "changes_held_shared (lastNotNull)": 47,
+                  "changes_held_unmarked (lastNotNull)": 48,
+                  "changes_held_limit (lastNotNull)": 49,
+                  "records_read_not_own (lastNotNull)": 50,
+                  "changes_selected_unknown (lastNotNull)": 51,
+                  "changes_selected_took_effect (lastNotNull)": 52,
+                  "records_made (lastNotNull)": 53,
+                  "pulls_cut (lastNotNull)": 54,
+                  "pull_bytes_withheld (lastNotNull)": 55,
+                  "passwords_withheld (lastNotNull)": 56,
+                  "route_coverage (lastNotNull)": 57,
+                  "agent_runs (lastNotNull)": 58,
+                  "runs_at_limit (lastNotNull)": 59,
+                  "runs_failed (lastNotNull)": 60,
+                  "runs_lost (lastNotNull)": 61,
+                  "runs_run_again (lastNotNull)": 62,
+                  "runs_without_requests (lastNotNull)": 63,
+                  "wall_seconds (lastNotNull)": 64,
+                  "commit (lastNotNull)": 65,
+                  "level (lastNotNull)": 66,
+                  "hunt": 67,
+                  "requests_sha256 (lastNotNull)": 68,
+                  "engagement_sha256 (lastNotNull)": 69
                 },
                 "renameByName": {
                   "Time (last)": "last update",
@@ -2196,6 +2211,9 @@ data:
                   "changes_held_added (lastNotNull)": "held: past the limit on additions",
                   "changes_held_dialog (lastNotNull)": "held: carries a dialog script",
                   "changes_held_read (lastNotNull)": "held: one more record of others",
+                  "changes_held_shared (lastNotNull)": "held: changes what everybody sees",
+                  "changes_held_unmarked (lastNotNull)": "held: makes something unmarked",
+                  "changes_held_limit (lastNotNull)": "held: past the limit on what a route makes",
                   "records_read_not_own (lastNotNull)": "records read, not shown own",
                   "passwords_withheld (lastNotNull)": "passwords withheld from answers",
                   "model_options (lastNotNull)": "model settings",
