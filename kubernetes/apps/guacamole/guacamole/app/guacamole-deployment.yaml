@@ -121,7 +121,7 @@ spec:
                     echo "Stopping guacd..."
                     killall -TERM guacd || true
                     sleep 2
-        - image: ghcr.io/cowdogmoo/guacamole-provisioner:latest@sha256:53b86c94b10c9eda09cf5f37bf8ee221370d5df5cca37eb78bd61b7dd10bad0d
+        - image: ghcr.io/cowdogmoo/guacamole-provisioner:latest@sha256:4bec647c38fd870a07650ee571dc1ae68905b6e9c7f7e182ca1ddd05454bb1f3
           name: connection-provisioner
           env:
             - name: STARTUP_DELAY
