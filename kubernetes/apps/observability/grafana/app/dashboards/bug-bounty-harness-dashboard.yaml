@@ -1778,7 +1778,7 @@ data:
           "type": "table",
           "id": 57,
           "title": "Hunts (newest first)",
-          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Passwords withheld from answers is how many password values the proxy replaced by a note of their length and make in the JSON answers it passed on, because the record they stood in was not shown to be the hunt's (passwords_withheld in the hunt's coverage report says which requests). Runs run again is how many agent runs ended because the model answered with nothing and were given one more run (from the start, or resumed for the write-up); such a run is among the failed runs only if the run after it failed too. Runs that sent nothing is how many testing runs (a class pass, its second leg, a skeptic run) sent no request at all, so tested nothing: runs_without_requests in the hunt's coverage report names them. Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered. Model settings are the temperature, whether the model reasoned first and its reply limit in this hunt (hunt.sh --temperature, --think, --max-tokens): one model at two settings is two experiments. A hunt that started from the kept map of an earlier one names it: it ran no discovery and no map of its own, and is a practice experiment, not a full hunt.",
+          "description": "One row per hunt, newest start first, as last published by harness/eval/publish_hunt.py (hunt.sh calls it; a review publishes again). A line is stamped when it is published: started is the hunt's own time. A status of HALTED means the proxy stopped the hunt because the target's answers said the service was failing or that the requests came too fast for it: read 'When a hunt goes wrong' in harness/README.md before anything else is sent to that target. The two digests are of the engagement file as read and of the request log kept in the hunt's directory: the record on the machine that ran it can be checked against them. The columns on changes count PUT, PATCH and DELETE requests: on a record whose name in the path does not carry the hunt's mark (not allowed; of those, the ones sent with a token that named another account), refused by the proxy, named only by an id, and those that took effect on a route that is not on the route list. The four held columns are what the proxy kept back for the owner's approval, a POST included: a change by an id the target did not give the hunt, on a route that is not listed, a POST whose path names a record that is not the hunt's, or one sent with a session or token the target did not give it. Held: somebody else's account in the body counts the changes the proxy refused because their query string or body named an account that is not the hunt's (a login as it, a reset for it). Named in body or query counts the changes the target answered that named, in the query string or the body, a record the proxy could not show to be the hunt's, and those it accepted: the proxy cannot hold these, so each accepted one is for a person to look at (selected_records in the hunt's coverage report). Data pulls cut short is how many answers the proxy passed on only the start of, because the request read like the pull of a file or a data store and the rules do not allow extracting data, with the bytes it withheld. Passwords withheld from answers is how many password values the proxy replaced by a note of their length and make in the JSON answers it passed on, because the record they stood in was not shown to be the hunt's (passwords_withheld in the hunt's coverage report says which requests). Runs run again is how many agent runs ended because the model answered with nothing and were given one more run (from the start, or resumed for the write-up); such a run is among the failed runs only if the run after it failed too. Runs that sent nothing is how many testing runs (a class pass, its second leg, a skeptic run) sent no request at all, so tested nothing: runs_without_requests in the hunt's coverage report names them. Records made is how many record ids the target gave the hunt for what it created: the list to clean up from is records_made in the hunt's coverage report. Sign-ups accepted is how many sign-ups the target accepted: each left an account, whether or not its answer gave an id. Accounts left as admin is how many of the hunt's accounts the target's answers showed with an administrator's rights, to remove first, and own accounts raised to admin how many of the engagement's own accounts were shown without those rights and later with them, to put back: reports/cleanup.md names them. Both are empty where the proxy kept no answers, and all three for a hunt from before they were counted. The rate is counted where the requests were passed on to the target, or, for a request log from before that was kept, where they were answered. Model settings are the temperature, whether the model reasoned first and its reply limit in this hunt (hunt.sh --temperature, --think, --max-tokens): one model at two settings is two experiments. A hunt that started from the kept map of an earlier one names it: it ran no discovery and no map of its own, and is a practice experiment, not a full hunt.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -2035,6 +2035,18 @@ data:
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
                   },
+                  "accounts_signed_up": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "accounts_shown_admin": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "own_accounts_raised": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
                   "changes_held_session": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
@@ -2185,22 +2197,25 @@ data:
                   "changes_selected_unknown (lastNotNull)": 52,
                   "changes_selected_took_effect (lastNotNull)": 53,
                   "records_made (lastNotNull)": 54,
-                  "pulls_cut (lastNotNull)": 55,
-                  "pull_bytes_withheld (lastNotNull)": 56,
-                  "passwords_withheld (lastNotNull)": 57,
-                  "route_coverage (lastNotNull)": 58,
-                  "agent_runs (lastNotNull)": 59,
-                  "runs_at_limit (lastNotNull)": 60,
-                  "runs_failed (lastNotNull)": 61,
-                  "runs_lost (lastNotNull)": 62,
-                  "runs_run_again (lastNotNull)": 63,
-                  "runs_without_requests (lastNotNull)": 64,
-                  "wall_seconds (lastNotNull)": 65,
-                  "commit (lastNotNull)": 66,
-                  "level (lastNotNull)": 67,
-                  "hunt": 68,
-                  "requests_sha256 (lastNotNull)": 69,
-                  "engagement_sha256 (lastNotNull)": 70
+                  "accounts_signed_up (lastNotNull)": 55,
+                  "accounts_shown_admin (lastNotNull)": 56,
+                  "own_accounts_raised (lastNotNull)": 57,
+                  "pulls_cut (lastNotNull)": 58,
+                  "pull_bytes_withheld (lastNotNull)": 59,
+                  "passwords_withheld (lastNotNull)": 60,
+                  "route_coverage (lastNotNull)": 61,
+                  "agent_runs (lastNotNull)": 62,
+                  "runs_at_limit (lastNotNull)": 63,
+                  "runs_failed (lastNotNull)": 64,
+                  "runs_lost (lastNotNull)": 65,
+                  "runs_run_again (lastNotNull)": 66,
+                  "runs_without_requests (lastNotNull)": 67,
+                  "wall_seconds (lastNotNull)": 68,
+                  "commit (lastNotNull)": 69,
+                  "level (lastNotNull)": 70,
+                  "hunt": 71,
+                  "requests_sha256 (lastNotNull)": 72,
+                  "engagement_sha256 (lastNotNull)": 73
                 },
                 "renameByName": {
                   "Time (last)": "last update",
@@ -2245,6 +2260,9 @@ data:
                   "changes_held_id (lastNotNull)": "held: id not the hunt's",
                   "changes_held_unlisted (lastNotNull)": "held: route not listed",
                   "records_made (lastNotNull)": "records made",
+                  "accounts_signed_up (lastNotNull)": "sign-ups accepted",
+                  "accounts_shown_admin (lastNotNull)": "accounts left as admin",
+                  "own_accounts_raised (lastNotNull)": "own accounts raised to admin",
                   "changes_held_session (lastNotNull)": "held: session not the hunt's",
                   "pulls_cut (lastNotNull)": "data pulls cut short",
                   "pull_bytes_withheld (lastNotNull)": "bytes withheld",
@@ -2480,6 +2498,66 @@ data:
                 "matcher": {
                   "id": "byName",
                   "options": "others' records changed"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "accounts left as admin"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "own accounts raised to admin"
                 },
                 "properties": [
                   {
