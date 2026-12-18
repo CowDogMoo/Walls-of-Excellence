@@ -1200,7 +1200,7 @@ data:
           "options": {
             "reduceOptions": {
               "calcs": ["lastNotNull"],
-              "fields": "/^(evidence_grounded|evidence_partly|evidence_held|evidence_unchecked|evidence_values_checked|evidence_values_answered)$/",
+              "fields": "/^(evidence_grounded|evidence_partly|evidence_held|evidence_answers_quoted|evidence_answers_differ|evidence_unchecked|evidence_values_checked|evidence_values_answered)$/",
               "values": false
             },
             "orientation": "auto",
@@ -1280,6 +1280,46 @@ data:
                   {
                     "id": "displayName",
                     "value": "held"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "evidence_answers_quoted"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "answers quoted whole"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "evidence_answers_differ"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "answers not as given"
                   },
                   {
                     "id": "thresholds",
@@ -2713,6 +2753,14 @@ data:
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
                   },
+                  "evidence_answers_quoted": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
+                  "evidence_answers_differ": {
+                    "operation": "aggregate",
+                    "aggregations": ["lastNotNull"]
+                  },
                   "evidence_unchecked": {
                     "operation": "aggregate",
                     "aggregations": ["lastNotNull"]
@@ -2829,28 +2877,30 @@ data:
                   "evidence_grounded (lastNotNull)": 10,
                   "evidence_partly (lastNotNull)": 11,
                   "evidence_held (lastNotNull)": 12,
-                  "evidence_unchecked (lastNotNull)": 13,
-                  "evidence_values_checked (lastNotNull)": 14,
-                  "evidence_values_answered (lastNotNull)": 15,
-                  "answers_kept (lastNotNull)": 16,
-                  "answers_cut (lastNotNull)": 17,
-                  "answers_not_kept (lastNotNull)": 18,
-                  "effects_claimed (lastNotNull)": 19,
-                  "effects_shown (lastNotNull)": 20,
-                  "effects_not_shown (lastNotNull)": 21,
-                  "reads_as_other (lastNotNull)": 22,
-                  "reads_held_as_other (lastNotNull)": 23,
-                  "personal_withheld (lastNotNull)": 24,
-                  "runs_run_again_idle (lastNotNull)": 25,
-                  "candidates_carried (lastNotNull)": 26,
-                  "sent_2xx (lastNotNull)": 27,
-                  "sent_4xx (lastNotNull)": 28,
-                  "sent_5xx (lastNotNull)": 29,
-                  "worklist_requests (lastNotNull)": 30,
-                  "client_object_routes (lastNotNull)": 31,
-                  "client_object_routes_asked (lastNotNull)": 32,
-                  "client_object_routes_answered (lastNotNull)": 33,
-                  "hunt": 34
+                  "evidence_answers_quoted (lastNotNull)": 13,
+                  "evidence_answers_differ (lastNotNull)": 14,
+                  "evidence_unchecked (lastNotNull)": 15,
+                  "evidence_values_checked (lastNotNull)": 16,
+                  "evidence_values_answered (lastNotNull)": 17,
+                  "answers_kept (lastNotNull)": 18,
+                  "answers_cut (lastNotNull)": 19,
+                  "answers_not_kept (lastNotNull)": 20,
+                  "effects_claimed (lastNotNull)": 21,
+                  "effects_shown (lastNotNull)": 22,
+                  "effects_not_shown (lastNotNull)": 23,
+                  "reads_as_other (lastNotNull)": 24,
+                  "reads_held_as_other (lastNotNull)": 25,
+                  "personal_withheld (lastNotNull)": 26,
+                  "runs_run_again_idle (lastNotNull)": 27,
+                  "candidates_carried (lastNotNull)": 28,
+                  "sent_2xx (lastNotNull)": 29,
+                  "sent_4xx (lastNotNull)": 30,
+                  "sent_5xx (lastNotNull)": 31,
+                  "worklist_requests (lastNotNull)": 32,
+                  "client_object_routes (lastNotNull)": 33,
+                  "client_object_routes_asked (lastNotNull)": 34,
+                  "client_object_routes_answered (lastNotNull)": 35,
+                  "hunt": 36
                 },
                 "renameByName": {
                   "Time (last)": "last update",
@@ -2866,6 +2916,8 @@ data:
                   "evidence_grounded (lastNotNull)": "in the record",
                   "evidence_partly (lastNotNull)": "partly",
                   "evidence_held (lastNotNull)": "held",
+                  "evidence_answers_quoted (lastNotNull)": "answers quoted whole",
+                  "evidence_answers_differ (lastNotNull)": "answers not as given",
                   "evidence_unchecked (lastNotNull)": "could not be checked",
                   "evidence_values_checked (lastNotNull)": "values looked for",
                   "evidence_values_answered (lastNotNull)": "values answered",
@@ -2913,6 +2965,36 @@ data:
                 "matcher": {
                   "id": "byName",
                   "options": "held"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "answers not as given"
                 },
                 "properties": [
                   {
