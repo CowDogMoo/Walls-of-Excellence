@@ -54,7 +54,7 @@ spec:
     image:
       registry: ghcr.io
       repository: traefik/traefik
-      tag: v3.8.2
+      tag: v3.8.3
       pullPolicy: IfNotPresent
 
     ingressClass:
