@@ -29,7 +29,7 @@ permissions: {}
 
 jobs:
   renovate:
-    uses: CowDogMoo/renovate-config/.github/workflows/renovate.yaml@bbfb0f3b69dbe6eb8f6f9175d4fb8b1f08858ad8 # main
+    uses: CowDogMoo/renovate-config/.github/workflows/renovate.yaml@7d9c8bf22d1272b04a6784164e606534d4653742 # main
     with:
       dry-run: ${{ inputs.dry-run || false }}
       log-level: ${{ inputs.log-level || 'info' }}
