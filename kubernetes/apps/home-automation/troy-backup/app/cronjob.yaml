@@ -29,6 +29,8 @@ spec:
                 - -c
                 - |
                   set -e
+                  # Written once per failed attempt; TroyBackupFailure alerts on this marker.
+                  trap 'if [ "$?" -ne 0 ]; then echo "ERROR: Troy backup job failed"; fi' 0
                   echo "Starting Troy backup at $(date)"
 
                   # Find the home-assistant pod
@@ -42,12 +44,33 @@ spec:
                   echo "Found home-assistant pod: $POD_NAME"
 
                   # Create timestamped backup filename
-                  BACKUP_FILE="/troy-backups/troy_backup_$(date +%Y%m%d_%H%M%S).json"
+                  BACKUP_NAME="/troy-backups/troy_backup_$(date +%Y%m%d_%H%M%S)"
+                  BACKUP_FILE="$BACKUP_NAME.json"
 
                   # Run the backup inside the home-assistant pod
                   echo "Running backup command..."
-                  kubectl exec -n home-automation "$POD_NAME" -c app -- \
-                    /config/ts backup -o "$BACKUP_FILE"
+                  if ! kubectl exec -n home-automation "$POD_NAME" -c app -- \
+                    /config/ts backup -o "$BACKUP_FILE"; then
+                    echo "Retrying backup with unread motors allowed..."
+                    STATUS=0
+                    OUTPUT=$(kubectl exec -n home-automation "$POD_NAME" -c app -- \
+                      /config/ts backup --allow-unread -o "$BACKUP_FILE") || STATUS=$?
+                    printf '%s\n' "$OUTPUT"
+                    [ "$STATUS" -eq 0 ]
+
+                    UNREAD=$(printf '%s\n' "$OUTPUT" | sed -n 's/^Backup written without \([0-9][0-9]*\) motor read.*/\1/p')
+                    if [ -n "$UNREAD" ]; then
+                      PARTIAL_FILE="$BACKUP_NAME""_partial.json"
+                      kubectl exec -n home-automation "$POD_NAME" -c app -- \
+                        mv "$BACKUP_FILE" "$PARTIAL_FILE"
+                      BACKUP_FILE="$PARTIAL_FILE"
+                      # Two silent motors, each counted for presets and groups.
+                      if [ "$UNREAD" -gt 4 ]; then
+                        echo "ERROR: $UNREAD motor reads failed (limit 4); kept $BACKUP_FILE"
+                        exit 1
+                      fi
+                    fi
+                  fi
 
                   echo "Backup completed: $BACKUP_FILE"
 
@@ -60,9 +83,12 @@ spec:
                   kubectl exec -n home-automation "$POD_NAME" -c app -- \
                     ls -lh /troy-backups/
 
-                  # Clean up backups older than 90 days
+                  # Clean up backups older than 90 days, keeping the newest complete backup.
                   kubectl exec -n home-automation "$POD_NAME" -c app -- \
-                    find /troy-backups -name "troy_backup_*.json" -type f -mtime +90 -delete
+                    sh -ec '
+                      latest_complete=$(find /troy-backups -name "troy_backup_*.json" -type f ! -name "*_partial.json" | sort | tail -n 1)
+                      find /troy-backups -name "troy_backup_*.json" -type f ! -path "$latest_complete" -mtime +90 -delete
+                    '
 
                   echo "Backup job completed successfully at $(date)"
               resources:

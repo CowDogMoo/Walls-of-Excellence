@@ -26,10 +26,10 @@ data:
               description: "No successful backup completion message found in the last 8 days for troy-backup container. Backup runs weekly on Sundays at 2 AM."
               dashboard: "https://grafana.techvomit.xyz/d/troy-backup-monitoring"
 
-          # Alert on backup failures/errors
+          # Alert on the marker written once per failed attempt, not on errors a retry within the attempt recovered from.
           - alert: TroyBackupFailure
             expr: |
-              rate({namespace="home-automation", app="troy-backup"} |~ "(?i)error|fail" [10m]) > 0
+              rate({namespace="home-automation", app="troy-backup"} |= "ERROR: Troy backup job failed" [10m]) > 0
             for: 5m
             labels:
               severity: critical
