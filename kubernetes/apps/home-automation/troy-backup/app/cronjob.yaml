@@ -29,6 +29,8 @@ spec:
                 - -c
                 - |
                   set -e
+                  # Alert only on terminal failure; retain all attempt output in the log.
+                  trap 'if [ "$?" -ne 0 ]; then echo "ERROR: Troy backup job failed"; fi' 0
                   echo "Starting Troy backup at $(date)"
 
                   # Find the home-assistant pod
@@ -46,8 +48,16 @@ spec:
 
                   # Run the backup inside the home-assistant pod
                   echo "Running backup command..."
-                  kubectl exec -n home-automation "$POD_NAME" -c app -- \
-                    /config/ts backup -o "$BACKUP_FILE"
+                  if ! kubectl exec -n home-automation "$POD_NAME" -c app -- \
+                    /config/ts backup -o "$BACKUP_FILE"; then
+                    echo "Retrying backup with unread motors allowed..."
+                    kubectl exec -n home-automation "$POD_NAME" -c app -- \
+                      /config/ts backup --allow-unread -o "$BACKUP_FILE"
+                    PARTIAL_FILE="${BACKUP_FILE%.json}_partial.json"
+                    kubectl exec -n home-automation "$POD_NAME" -c app -- \
+                      mv "$BACKUP_FILE" "$PARTIAL_FILE"
+                    BACKUP_FILE="$PARTIAL_FILE"
+                  fi
 
                   echo "Backup completed: $BACKUP_FILE"
 
@@ -60,9 +70,12 @@ spec:
                   kubectl exec -n home-automation "$POD_NAME" -c app -- \
                     ls -lh /troy-backups/
 
-                  # Clean up backups older than 90 days
+                  # Clean up backups older than 90 days, keeping the newest complete backup.
                   kubectl exec -n home-automation "$POD_NAME" -c app -- \
-                    find /troy-backups -name "troy_backup_*.json" -type f -mtime +90 -delete
+                    sh -ec '
+                      latest_complete=$(find /troy-backups -name "troy_backup_*.json" -type f ! -name "*_partial.json" | sort | tail -n 1)
+                      find /troy-backups -name "troy_backup_*.json" -type f ! -path "$latest_complete" -mtime +90 -delete
+                    '
 
                   echo "Backup job completed successfully at $(date)"
               resources:
