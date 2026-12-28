@@ -10,7 +10,7 @@
 # planned from the laptop, and a tick that is still filling a night must never
 # be overlapped by the next.
 #
-# The image tag is a commit of l50/personal-skills, never a floating name.
+# The image tag is a commit of l50/dinner-runner, never a floating name.
 # Bumping it is a reviewed commit here.
 apiVersion: apps/v1
 kind: Deployment
@@ -41,7 +41,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: runner
-          image: ghcr.io/l50/dinner-runner:395b5f44be014de0e052d5150f9116183f747518
+          image: ghcr.io/l50/dinner-runner:51d686d7573d2e2f6a7f3a615c6476bc9c015802
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:
