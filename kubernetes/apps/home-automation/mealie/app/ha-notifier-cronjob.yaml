@@ -56,7 +56,7 @@ spec:
                 # Assembled here so the repository carries the shape of the
                 # callback without the one part of it that is a secret.
                 - name: APPRISE_URL
-                  value: json://home-assistant.home-automation.svc.cluster.local:8123/api/webhook/$(WEBHOOK_ID)
+                  value: json://home-assistant-app.home-automation.svc.cluster.local:8123/api/webhook/$(WEBHOOK_ID)
               command:
                 - python3
                 - -c
