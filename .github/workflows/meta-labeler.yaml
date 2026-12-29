@@ -3,13 +3,15 @@ name: "Labeler"
 
 on:
   workflow_dispatch:
-  pull_request_target:
+  # GitHub Actions blocks pull_request_target by default in public repos.
+  pull_request:
     branches: ["main"]
     types: ["opened", "synchronize"]
 
 jobs:
   labeler:
     name: Labeler
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
