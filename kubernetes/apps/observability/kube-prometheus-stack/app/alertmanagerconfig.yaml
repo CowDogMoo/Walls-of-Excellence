@@ -28,7 +28,7 @@ spec:
           - name: alertname
             value: Watchdog
             matchType: =
-      - receiver: pushover
+      - receiver: pushover-dinner-planner
         repeatInterval: 5d
         matchers:
           - name: alertname
@@ -128,3 +128,15 @@ spec:
             name: *secret
             key: PUSHOVER_USER_KEY
           urlTitle: View in Alertmanager
+    - name: pushover-dinner-planner
+      pushoverConfigs:
+        - message: "{{ .CommonAnnotations.summary }}"
+          priority: "0"
+          sendResolved: true
+          title: "[{{ .Status | toUpper }}] Dinner planner"
+          token:
+            name: *secret
+            key: ALERTMANAGER_PUSHOVER_TOKEN
+          userKey:
+            name: *secret
+            key: PUSHOVER_USER_KEY
