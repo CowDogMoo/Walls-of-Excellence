@@ -40,6 +40,23 @@ jobs:
           sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b /usr/local/bin v${{ env.TASK_VERSION }}
           task --version
 
+      - name: Fetch remote Taskfiles
+        run: |
+          delay=2
+          for attempt in 1 2 3 4 5; do
+            if task -y --expiry 1h --timeout 30s --list-all > /dev/null; then
+              echo "Fetched remote Taskfiles (attempt ${attempt}/5)"
+              exit 0
+            fi
+            if [ "${attempt}" -eq 5 ]; then
+              echo "::error::Failed to fetch remote Taskfiles after 5 attempts" >&2
+              exit 1
+            fi
+            echo "Attempt ${attempt}/5 to fetch remote Taskfiles failed; retrying in ${delay}s..." >&2
+            sleep "${delay}"
+            delay=$((delay * 2))
+          done
+
       - name: Install kustomize
         run: |
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 -o kustomize.tar.gz \
@@ -50,7 +67,7 @@ jobs:
           kustomize version
 
       - name: Validate manifests
-        run: task -y test:validate
+        run: TASK_OFFLINE=1 task -y --offline test:validate
 
   test-deployments:
     name: Test Cluster Deployments
@@ -64,6 +81,23 @@ jobs:
         run: |
           sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b /usr/local/bin v${{ env.TASK_VERSION }}
           task --version
+
+      - name: Fetch remote Taskfiles
+        run: |
+          delay=2
+          for attempt in 1 2 3 4 5; do
+            if task -y --expiry 1h --timeout 30s --list-all > /dev/null; then
+              echo "Fetched remote Taskfiles (attempt ${attempt}/5)"
+              exit 0
+            fi
+            if [ "${attempt}" -eq 5 ]; then
+              echo "::error::Failed to fetch remote Taskfiles after 5 attempts" >&2
+              exit 1
+            fi
+            echo "Attempt ${attempt}/5 to fetch remote Taskfiles failed; retrying in ${delay}s..." >&2
+            sleep "${delay}"
+            delay=$((delay * 2))
+          done
 
       - name: Install kind
         run: |
@@ -103,10 +137,10 @@ jobs:
           helm version
 
       - name: Create test cluster
-        run: task -y test:create
+        run: TASK_OFFLINE=1 task -y --offline test:create
 
       - name: Install Flux in test cluster
-        run: task -y test:install-flux
+        run: TASK_OFFLINE=1 task -y --offline test:install-flux
 
       - name: Install bootstrap CRDs
         run: |
@@ -114,7 +148,7 @@ jobs:
             | kubectl apply --server-side --force-conflicts -f -
 
       - name: Apply testable apps
-        run: task -y test:apply
+        run: TASK_OFFLINE=1 task -y --offline test:apply
 
       - name: Wait for deployments
         run: sleep 180
@@ -185,7 +219,7 @@ jobs:
 
       - name: Cleanup test cluster
         if: always()
-        run: task -y test:destroy --yes || true
+        run: TASK_OFFLINE=1 task -y --offline test:destroy --yes || true
 
   test-summary:
     name: Test Summary
