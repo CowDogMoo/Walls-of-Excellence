@@ -28,6 +28,12 @@ spec:
           - name: alertname
             value: Watchdog
             matchType: =
+      - receiver: pushover
+        repeatInterval: 5d
+        matchers:
+          - name: alertname
+            value: DinnerPlannerNoGoodRun
+            matchType: =
       - receiver: "null"
         matchers:
           - name: severity

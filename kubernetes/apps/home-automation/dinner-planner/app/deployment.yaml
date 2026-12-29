@@ -59,6 +59,9 @@ spec:
               value: "300"
             - name: SWAP_RUNNER_MAX_COST
               value: "5"
+            # Required by the DinnerPlannerNoGoodRun Loki alert to detect good runs.
+            - name: SWAP_RUNNER_VERBOSE
+              value: "1"
           volumeMounts:
             - name: state
               mountPath: /home/node/.local/state

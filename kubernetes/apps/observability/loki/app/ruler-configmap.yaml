@@ -101,3 +101,19 @@ data:
               summary: "Home Assistant error rate is elevated"
               description: "Home Assistant is logging errors at a rate of {{ $value }} errors/second over the last 15 minutes."
               dashboard: "https://grafana.techvomit.xyz/d/home-automation-logs-overview"
+
+      - name: dinner-planner-alerts
+        interval: 5m
+        rules:
+          # Alert if no good run ("nothing queued") was logged in the last 24 hours
+          - alert: DinnerPlannerNoGoodRun
+            expr: |
+              (count_over_time({namespace="home-automation", app="dinner-planner-runner", container="runner"} |= "nothing queued" [24h]) OR on() vector(0)) == 0
+            for: 1h
+            labels:
+              severity: warning
+              service: dinner-planner
+              namespace: home-automation
+            annotations:
+              summary: "Dinner planner has had no good run in the last 24 hours"
+              description: "No successful idle run ('nothing queued') found in dinner-planner-runner logs over the last 24 hours. The runner may be failing or not running."
